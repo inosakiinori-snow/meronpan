@@ -5,12 +5,41 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>菠蘿宇宙名片</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdn.jsdelivr.net/npm/tsparticles@3/tsparticles.bundle.min.js"></script>
     
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Noto+Sans+TC:wght@300;400;500;600;700;800;900&family=Noto+Serif+TC:wght@400;700&display=swap" rel="stylesheet">
+    <!-- 字型：Zen Maru Gothic 已子集化成本機 woff2（只含本頁用到的字元） -->
+    <style>
+      @font-face {
+        font-family: 'Zen Maru Gothic';
+        font-style: normal;
+        font-weight: 400;
+        font-display: swap;
+        src: url('fonts/zenmaru-400.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: 'Zen Maru Gothic';
+        font-style: normal;
+        font-weight: 500;
+        font-display: swap;
+        src: url('fonts/zenmaru-500.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: 'Zen Maru Gothic';
+        font-style: normal;
+        font-weight: 700;
+        font-display: swap;
+        src: url('fonts/zenmaru-700.woff2') format('woff2');
+      }
+    </style>
+    <!-- 缺字備援：Zen Maru Gothic 沒有的中文字（例如「麵」）改用粉圓體（同樣子集化） -->
+    <style>
+      @font-face {
+        font-family: 'Huninn';
+        font-style: normal;
+        font-weight: 400;
+        font-display: swap;
+        src: url('fonts/huninn.woff2') format('woff2');
+      }
+    </style>
 
     <style>
 /* 移除自訂字體設定，恢復預設 */
@@ -27,15 +56,55 @@
   background-color: #fff;
   transition: transform 0.3s ease;
 }
-      /* 🌌 背景星空 + 星點動畫 */
+      /* 🌌 背景星空：CSS clip-path 四角星，每顆獨立閃爍 */
       @keyframes sparkleFade {
         0%, 100% { opacity: 0.25; }
         50% { opacity: 0.45; }
       }
 
+      /* 四角星本體（clip-path 切出，取代原本的圓點 PNG） */
+      @keyframes starTwinkle {
+        0%, 100% { opacity: 0; transform: scale(.35) rotate(0deg); }
+        50%      { opacity: .95; transform: scale(1) rotate(90deg); }
+      }
+
+      #starfield {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+        overflow: hidden;
+      }
+      #starfield .star {
+        position: absolute;
+        width: 9px;
+        height: 9px;
+        background: #fff;
+        opacity: 0;
+        clip-path: polygon(
+          50% 0%,
+          61% 35%, 98% 35%,
+          68% 57%,
+          79% 91%,
+          50% 70%,
+          21% 91%,
+          32% 57%,
+          2% 35%, 39% 35%
+        );
+        animation: starTwinkle 3s ease-in-out infinite;
+        will-change: transform, opacity;
+      }
+      #starfield .star.sm { width: 5px; height: 5px; }
+      #starfield .star.lg { width: 14px; height: 14px; }
+
       body {
-        font-family: 'Noto Serif TC', serif;
-        background: radial-gradient(ellipse at 50% 100%, #1c1f3f 0%, #0b0c29 60%, #050510 100%);
+        font-family: 'Zen Maru Gothic', 'Huninn', 'Microsoft JhengHei', 'PingFang TC', serif;
+        /* 🌌 深空底層：星雲暈（紫／藍雙光團）+ 亮點在上方，營造抬頭看星空的透視 */
+        background:
+          radial-gradient(ellipse 65% 60% at 20% 25%, rgba(120, 90, 200, 0.34) 0%, transparent 64%),
+          radial-gradient(ellipse 60% 55% at 80% 72%, rgba(55, 125, 195, 0.28) 0%, transparent 64%),
+          radial-gradient(ellipse 45% 40% at 62% 8%, rgba(205, 135, 195, 0.18) 0%, transparent 62%),
+          radial-gradient(ellipse at 50% 0%, #1a1d3c 0%, #0a0b20 58%, #040410 100%);
         background-attachment: fixed;
         overflow: visible;
         overflow-y: auto;
@@ -51,33 +120,77 @@
         content: "";
         position: fixed;
         inset: 0;
-        background: url('star_sparkle_overlay.png') center center / cover no-repeat;
+        background: radial-gradient(ellipse at 50% 0%, rgba(255,255,255,0.02) 0%, transparent 60%);
         mix-blend-mode: screen;
         z-index: 0;
         pointer-events: none;
-        animation: sparkleFade 6s ease-in-out infinite;
       }
 
-      /* 🌠 shooting star */
-      @keyframes shootingStar {
-        0% { transform: translate(80vw, -10vh) rotate(315deg); opacity: 0; }
-        10% { opacity: 1; }
-        100% { transform: translate(10vw, 120vh) rotate(320deg); opacity: 0; }
+      /* 🌠 shooting star —— 位移與亮度分成兩條獨立動畫，速度才不會「一卡一卡」 */
+      @keyframes shootingStarMove {
+        0% {
+          transform: rotate(var(--meteor-angle, 140deg))
+                     translateX(0px)
+                     scaleX(0.12);
+        }
+        14% {
+          transform: rotate(calc(var(--meteor-angle, 140deg) + var(--meteor-curve, 6deg) * 0.14))
+                     translateX(calc(var(--meteor-dist, 120vmax) * 0.05))
+                     scaleX(1);
+        }
+        100% {
+          transform: rotate(calc(var(--meteor-angle, 140deg) + var(--meteor-curve, 6deg)))
+                     translateX(var(--meteor-dist, 120vmax))
+                     scaleX(1);
+        }
+      }
+
+      @keyframes shootingStarFade {
+        0%   { opacity: 0; }
+        9%   { opacity: 1; }
+        55%  { opacity: 0.95; }
+        80%  { opacity: 0.55; }
+        100% { opacity: 0; }
       }
 
       .shooting-star {
         position: fixed;
         top: 0;
         left: 0;
-        width: 180px;
+        width: var(--meteor-len, 180px);
         height: 2px;
-        background: linear-gradient(to left, white, rgba(255, 255, 255, 0));
+        border-radius: 2px;
+        background: linear-gradient(
+          to right,
+          rgba(255, 255, 255, 0) 0%,
+          rgba(255, 255, 255, 0.06) 22%,
+          rgba(255, 255, 255, 0.2) 48%,
+          rgba(255, 255, 255, 0.5) 74%,
+          rgba(255, 255, 255, 0.85) 93%,
+          #ffffff 100%
+        );
         opacity: 0;
         pointer-events: none;
         z-index: 1;
-        transform: rotate(320deg);
-        animation: shootingStar 3.6s cubic-bezier(0.6, 0, 0.3, 1) forwards;
-        filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.5));
+        transform-origin: right center;
+        animation:
+          shootingStarMove var(--meteor-dur, 2.4s) linear forwards,
+          shootingStarFade var(--meteor-dur, 2.4s) ease-out forwards;
+        filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.35));
+      }
+
+      /* ✨ 流星頭部的亮點（隨著本體一起移動與淡出） */
+      .shooting-star::after {
+        content: "";
+        position: absolute;
+        right: -1px;
+        top: 50%;
+        width: 4px;
+        height: 4px;
+        margin-top: -2px;
+        border-radius: 50%;
+        background: #ffffff;
+        box-shadow: 0 0 7px 1.5px rgba(255, 255, 255, 0.6);
       }
 
       /* ✅ 全新麵包動畫 */
@@ -90,6 +203,7 @@
 
       .bread-float {
   position: fixed;
+  top: 0;
   width: 40px;
   pointer-events: none;
   z-index: -1;
@@ -113,7 +227,7 @@
   border: 1px solid rgba(255, 255, 255, 0.08);
   box-shadow: 0 0 16px rgba(255, 255, 255, 0.05);
   z-index: 0;
-  font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: 'Zen Maru Gothic', 'Huninn', 'Microsoft JhengHei', 'PingFang TC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   transform: translateZ(0);
   will-change: auto;
 }
@@ -137,9 +251,23 @@
   background: radial-gradient(circle at top left, #ffffff10, transparent 70%);
   z-index: -2;
 }
+/* 更透明的版本（麵包的坑單）：幾乎看得到背景星空 */
+.nebula-soft-card--clear {
+  background: rgba(255, 255, 255, 0.015);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  border-color: rgba(255, 255, 255, 0.09);
+  box-shadow: 0 0 14px rgba(255, 255, 255, 0.04);
+}
+.nebula-soft-card--clear::before {
+  opacity: 0.35;
+}
+.nebula-soft-card--clear::after {
+  background: radial-gradient(circle at top left, #ffffff08, transparent 70%);
+}
 .tab-btn {
   transition: all 0.3s ease;
-  font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: 'Zen Maru Gothic', 'Huninn', 'Microsoft JhengHei', 'PingFang TC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   font-weight: 500;
   letter-spacing: -0.01em;
 }
@@ -155,6 +283,28 @@
 .tab-btn.active {
   background: rgba(255, 255, 255, 0.1);
   color: #f9f9f9;
+}
+
+/* ── 關於我卡片：按鈕列下方白色虛線 ── */
+.tab-row-wrap {
+  position: relative;
+  padding-bottom: 0.85rem;
+}
+/* 桌機版：整排藥丸按鈕置中 */
+@media (min-width: 768px) {
+  .tab-row-wrap {
+    justify-content: center;
+  }
+}
+.tab-row-wrap::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background-image: repeating-linear-gradient(to right, rgba(255, 255, 255, 0.4) 0 5px, transparent 5px 11px);
+  pointer-events: none;
 }
 
 .tab-btn:hover {
@@ -221,10 +371,181 @@
   font-size: 1rem;
   color: #E9D5FF !important;
   margin-bottom: 0.5rem;
-  font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: 'Zen Maru Gothic', 'Huninn', 'Microsoft JhengHei', 'PingFang TC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   letter-spacing: -0.025em;
 }
 
+/* 📑 快速瀏覽下方分隔線（寬度由 JS 動態對齊） */
+.toc-divider {
+  height: 2px;
+  max-width: none;
+  border-radius: 9999px;
+  background: linear-gradient(to right, rgba(255, 255, 255, 0.75), transparent);
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.25);
+}
+
+/* 🖼️ 生賀相簿：下方縮圖列 */
+.gallery-thumbs {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 0.3rem;
+  margin-top: 0.75rem;
+}
+.gallery-thumb {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  border-radius: 0.4rem;
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  opacity: 0.5;
+  cursor: pointer;
+  transition: opacity 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease, transform 0.2s ease;
+}
+.gallery-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.gallery-thumb:hover {
+  opacity: 0.85;
+  transform: translateY(-1px);
+}
+.gallery-thumb.is-active {
+  opacity: 1;
+  border-color: rgba(147, 197, 253, 0.9);
+  box-shadow: 0 0 8px rgba(147, 197, 253, 0.5);
+}
+@media (max-width: 480px) {
+  .gallery-thumbs {
+    gap: 0.2rem;
+  }
+}
+
+/* ============================================================
+   📦 麵包的百寶屋（桌面側欄）
+   ============================================================ */
+.fortune-panel {
+  padding: 1.1rem 1rem;
+  border-radius: 1rem;
+  background: none;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  max-height: calc(100vh - 110px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.fortune-title {
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #E8C87A;
+  text-shadow: 0 0 10px rgba(232, 200, 122, 0.45);
+}
+.fortune-sub {
+  margin-top: 0.4rem;
+  font-size: 0.85rem;
+  line-height: 1.65;
+  color: rgba(255, 255, 255, 0.75);
+}
+.fortune-divider {
+  height: 1px;
+  margin: 0.6rem auto 0.45rem;
+  width: 70%;
+  background: linear-gradient(to right, transparent, rgba(232, 200, 122, 0.6), transparent);
+}
+.fortune-note {
+  font-size: 0.78rem;
+  letter-spacing: 0.02em;
+  color: rgba(255, 255, 255, 0.5);
+}
+.fortune-caster {
+  color: #E8C87A;
+  font-weight: 600;
+}
+.fortune-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  padding: 0.5rem 0.5rem;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.92);
+  border-radius: 0.6rem;
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  transition: all 0.3s ease;
+}
+.fortune-btn:hover {
+  background: rgba(232, 200, 122, 0.12);
+  border-color: rgba(232, 200, 122, 0.5);
+  color: #fff;
+  box-shadow: 0 0 12px rgba(232, 200, 122, 0.25);
+}
+.fortune-btn-icon {
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
+/* 展開的籤詩 / 命運數字區塊：字級整體加大一階 */
+.fortune-panel #fortune-box,
+.fortune-panel #number-draw-box {
+  font-size: 0.9rem;
+}
+.fortune-panel #number-draw-box .text-xs,
+.fortune-panel #fortune-box .text-xs {
+  font-size: 0.8rem;
+}
+.fortune-panel #number-draw-box .text-base {
+  font-size: 1.05rem;
+}
+.fortune-panel #number-draw-values {
+  font-size: 1.85rem;
+}
+
+/* ============================================================
+   📑 桌機版快速瀏覽（透明版）
+   ============================================================ */
+.toc-transparent {
+  background: none;
+  border: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.toc-transparent-inner {
+  border: none;
+}
+/* 標題與百寶屋標題垂直置中對齊（兩邊文字重心同一水平線） */
+.toc-heading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 1.875rem;      /* = 百寶屋標題的高度（20px × 1.5） */
+  margin-bottom: 0.2rem; /* 維持下方金線原本的位置 */
+}
+
+/* ============================================================
+   📑 桌機版快速瀏覽（雜誌式欄目）
+   純文字大標題 + 左側玫瑰金豎線指示目前位置
+   ============================================================ */
+@media (min-width: 1024px) {
+  /* 捲動到該區時：文字變玫瑰金、左側長出豎線、字重變粗 */
+  #desktop-toc-nav .toc-link.is-active {
+    color: #BB9955;
+    font-weight: 700;
+  }
+  #desktop-toc-nav .toc-link.is-active::before {
+    height: 1.25rem;
+    box-shadow: 0 0 10px rgba(187, 153, 85, 0.7);
+  }
+}
 
 .nebula-subtitle--fuchsia { color: inherit; }
 .nebula-subtitle--pink { color: inherit; }
@@ -251,55 +572,977 @@
   color: #d8b4fe !important; /* purple-300 */
 }
 
-/* 只在坑單區塊移除標籤底色與邊框，其他（例如推角＆CP）維持原本紫色 */
-.tab-content[data-tab="fandom"] .bg-purple-800\/30 {
-  background-color: transparent !important;
-}
-.tab-content[data-tab="fandom"] .border-purple-600\/40 {
-  border-color: transparent !important;
-}
-
 /* 坑單區塊內文字體維持正常（使用原本 text-sm） */
 .tab-content[data-tab="fandom"] ul.list-disc li {
   font-size: 0.875rem; /* text-sm */
 }
 
-/* 坑單版面優化 */
-.tab-content[data-tab="fandom"] .fandom-main-list {
-  margin-top: 0.4rem;
+/* 社群帳號區塊的小標題：白字 + 白銀漸層左側線 */
+.tab-content[data-tab="social"] .nebula-subtitle {
+  color: #ffffff !important;
 }
-.tab-content[data-tab="fandom"] .fandom-main-list li {
-  line-height: 1.75;
-}
-.tab-content[data-tab="fandom"] .fandom-main-list .fandom-tag {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.12rem 0.5rem;
-  border-radius: 0.45rem;
-  line-height: 1.2;
-  font-weight: 600;
-}
-.tab-content[data-tab="fandom"] .fandom-divider {
-  margin-top: 0.5rem;
-  margin-bottom: 1rem;
-}
-.tab-content[data-tab="fandom"] .fandom-lite-list {
-  margin-top: 0.5rem;
-}
-.tab-content[data-tab="fandom"] .fandom-lite-list li {
-  margin-bottom: 0.15rem;
-  line-height: 1.65;
-}
-.tab-content[data-tab="fandom"] .fandom-note {
-  margin-top: 0.9rem;
-  font-size: 0.86rem;
-  line-height: 1.6;
-  color: rgba(255, 255, 255, 0.74);
+.tab-content[data-tab="social"] .nebula-subtitle::before {
+  background: linear-gradient(to bottom, #ffffff, #d4d9e3 55%, rgba(212, 217, 227, 0.25));
+  box-shadow: 0 0 5px rgba(255, 255, 255, 0.45);
 }
 
-/* 「推角＆CP」tab 內的清單字體縮小（魔女裁判那邊） */
-.tab-content[data-tab="pairing"] ul.list-disc li {
-  font-size: 0.82rem; /* 介於 text-xs 與 text-sm 之間，略小但清楚 */
+/* ============================================================
+   📇 「關於我」不用卡片的純排版版本（時間軸線 + 直接排）
+   ============================================================ */
+.plain-about {
+  position: relative;
+  max-width: 30rem;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 1.9rem;
+  padding-right: 1.9rem;
+}
+/* 左右細線：已依需求移除 */
+.plain-about::before,
+.plain-about::after {
+  display: none;
+}
+/* 分頁列：底線式 */
+.plain-about .tab-row-wrap {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  padding-bottom: 0.5rem;
+}
+.plain-about .tab-row-wrap::after {
+  display: none;
+}
+/* 關於我：文字型按鈕（選中時有金色底線） */
+.plain-about .tab-btn {
+  background: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  padding: 0.55rem 0 !important;
+  font-size: 0.8rem !important;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.55);
+  position: relative;
+  transition: color 0.3s ease;
+}
+.plain-about .tab-btn:hover {
+  color: rgba(255, 255, 255, 0.85) !important;
+  background: none !important;
+}
+.plain-about .tab-btn.active {
+  color: #fff !important;
+}
+.plain-about .tab-btn.active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -0.5rem;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(to right, #E8C87A, rgba(232, 200, 122, 0.35));
+  box-shadow: 0 0 6px rgba(232, 200, 122, 0.5);
+}
+/* 按鈕之間分散一點 */
+.plain-about .tab-row-wrap > div {
+  column-gap: 1.9rem;
+  row-gap: 0.6rem;
+}
+/* 小節：改為純標題 + 項目，不再有框 */
+.plain-about .intro-card {
+  border: none;
+  border-radius: 0;
+  background: none;
+  padding: 0;
+  overflow: visible;
+}
+.plain-about .intro-card + .intro-card {
+  margin-top: 1.3rem;
+}
+.plain-about .intro-card::before {
+  display: none;
+}
+.plain-about .intro-card .intro-title {
+  padding-left: 0;
+  margin-bottom: 0.45rem;
+}
+.plain-about .intro-card .intro-title::before {
+  display: none;
+}
+.plain-about .intro-list {
+  padding-left: 0.15rem;
+}
+/* 分頁內容本身要對齊時間軸 */
+.plain-about .tab-content {
+  position: relative;
+}
+
+/* ============================================================
+   📇 主標題卡片：透明底 + 會發亮的銀色邊框
+   ============================================================ */
+.hero-card--silver {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(226, 232, 240, 0.55);
+  border-radius: 1rem;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.08),
+    0 0 12px rgba(203, 213, 225, 0.35),
+    0 0 32px rgba(203, 213, 225, 0.18),
+    inset 0 0 18px rgba(226, 232, 240, 0.10);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  animation: silver-breathe 5.5s ease-in-out infinite;
+}
+@keyframes silver-breathe {
+  0%, 100% {
+    box-shadow:
+      0 0 0 1px rgba(255, 255, 255, 0.08),
+      0 0 10px rgba(203, 213, 225, 0.28),
+      0 0 26px rgba(203, 213, 225, 0.14),
+      inset 0 0 16px rgba(226, 232, 240, 0.08);
+    border-color: rgba(226, 232, 240, 0.45);
+  }
+  50% {
+    box-shadow:
+      0 0 0 1px rgba(255, 255, 255, 0.14),
+      0 0 16px rgba(226, 232, 240, 0.5),
+      0 0 42px rgba(203, 213, 225, 0.26),
+      inset 0 0 22px rgba(241, 245, 249, 0.14);
+    border-color: rgba(241, 245, 249, 0.7);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-card--silver { animation: none; }
+}
+
+
+.intro-card {
+  position: relative;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 1rem;
+  padding: 0.9rem 1rem 1rem 1.15rem;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
+  overflow: hidden;
+}
+.intro-card + .intro-card {
+  margin-top: 0.85rem;
+}
+/* 左側磚紅色條 */
+.intro-card::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: linear-gradient(to bottom, #c98b7a, rgba(201, 139, 122, 0.25));
+}
+/* 磚紅小節標題（低飽和，避免刺眼） */
+.intro-card .intro-title {
+  position: relative;
+  padding-left: 0.9rem;
+  font-weight: 700;
+  font-size: 1rem;
+  color: #c98b7a;
+  letter-spacing: 0.02em;
+  margin-bottom: 0.5rem;
+}
+.intro-card .intro-title::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.15rem;
+  bottom: 0.15rem;
+  width: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to bottom, #e8c4b8, #c98b7a);
+  box-shadow: 0 0 5px rgba(201, 139, 122, 0.45);
+}
+/* 標題與內容同一行（暱稱 - ...）：以行內流排版，長度超過時自然換行 */
+.intro-card .intro-title--inline {
+  display: block;
+  margin-bottom: 0.4rem;
+  white-space: nowrap;
+}
+.intro-card .intro-title--inline > span {
+  display: inline;
+}
+.intro-card .intro-title--inline .intro-title-sep {
+  margin: 0 0.25em;
+  color: rgba(255, 255, 255, 0.4);
+}
+.intro-card .intro-title--inline .intro-title-text {
+  font-weight: 400;
+  font-size: 0.8125rem;
+  color: rgba(255, 255, 255, 0.8);
+}
+/* 整句都屬於標題：說明文字沿用標題顏色與字重 */
+.intro-card .intro-title--inline.intro-title--full .intro-title-text {
+  font-weight: 700;
+  font-size: 1rem;
+  color: #c98b7a;
+}
+/* 無菱形小點的補充文字（目前未使用，保留給需要時） */
+.intro-note {
+  margin: 0.45rem 0 0;
+  padding-left: 1.1rem;
+  font-size: 0.875rem;
+  line-height: 1.75;
+  color: rgba(255, 255, 255, 0.8);
+}
+@media (max-width: 420px) {
+  .intro-card .intro-title--inline { white-space: normal; }
+}
+/* ◆ 項目清單 */
+.intro-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.intro-list li {
+  position: relative;
+  padding-left: 1.1rem;
+  margin-bottom: 0.25rem;
+  line-height: 1.75;
+  font-size: 0.875rem;
+  color: rgba(255, 255, 255, 0.8);
+}
+.intro-list li:last-child {
+  margin-bottom: 0;
+}
+.intro-list li::before {
+  content: "◆";
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-size: 0.55rem;
+  color: rgba(255, 255, 255, 0.8);
+  line-height: 2.6;
+}
+
+/* ============================================================
+   ⚠️ 「關於雷點」分頁：寬度對齊「自我介紹」
+   問題：#about-me 是「依內容收縮」的星雲卡片，寬度由當前分頁中最寬的
+        子元素決定。
+        · 自我介紹 → 最寬的是 .intro-card（max-content 約 474px）
+        · 關於雷點 → 最寬的是裸 <p>（max-content 約 656px）
+        兩者相差 143px，所以切換分頁時整張卡片會跟著變寬／變窄。
+   解法：把雷點的內容限制在 .intro-card 相同的可用寬度內，
+        讓兩個分頁的卡片寬度固定一致。
+   ============================================================ */
+.redflag-inner {
+  /* 對齊 .intro-card 的左右內距（0.9rem 1rem 1rem 1.15rem） */
+  padding: 0.25rem 1rem 0.25rem 1.15rem;
+  /* 寬度上限＝自我介紹卡片的實際寬度，兩邊一致 */
+  max-width: 474px;
+  box-sizing: border-box;
+}
+/* 雷點的段落與分隔線寬度跟著收斂 */
+.redflag-inner > p,
+.redflag-inner > hr {
+  max-width: 100%;
+}
+
+/* ============================================================
+   📱 社群帳號卡片系統  .social-card → 社群卡片容器
+   .social-card--xxx → 平台色彩變體（fb / plurk / dc）
+   ============================================================ */
+.social-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 1rem;
+  padding: 0.85rem 1rem;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+.social-card + .social-card {
+  margin-top: 0.7rem;
+}
+/* 左側平台色條 */
+.social-card::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: linear-gradient(to bottom, var(--social-color, #ffffff), rgba(255, 255, 255, 0.12));
+}
+/* 平台圖示 */
+.social-icon {
+  flex: 0 0 auto;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 0.8rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+/* 平台名稱 */
+.social-name {
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--social-color, #ffffff);
+  letter-spacing: 0.02em;
+}
+/* 帳號 / 說明文字 */
+.social-meta {
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.6);
+  line-height: 1.6;
+}
+/* 整張卡可點 */
+a.social-card:hover {
+  transform: translateX(3px);
+  border-color: var(--social-color, rgba(255, 255, 255, 0.3));
+  box-shadow: 0 0 14px rgba(0, 0, 0, 0.3);
+}
+a.social-card:hover .social-icon {
+  background: var(--social-color-soft, rgba(255, 255, 255, 0.12));
+  box-shadow: 0 0 10px var(--social-color-glow, rgba(255, 255, 255, 0.3));
+}
+a.social-card:hover .social-meta {
+  color: rgba(255, 255, 255, 0.85);
+}
+/* 右側的「前往」箭頭 */
+.social-arrow {
+  margin-left: auto;
+  flex: 0 0 auto;
+  color: rgba(255, 255, 255, 0.3);
+  font-size: 0.9rem;
+  transition: transform 0.25s ease, color 0.25s ease;
+}
+a.social-card:hover .social-arrow {
+  color: var(--social-color, #ffffff);
+  transform: translateX(3px);
+}
+/* ── 平台色彩變體 ── */
+/* FB：品牌藍 */
+.social-card--fb {
+  --social-color: #60a5fa;
+  --social-color-soft: rgba(96, 165, 250, 0.2);
+  --social-color-glow: rgba(96, 165, 250, 0.45);
+}
+/* 噗浪：橘 */
+.social-card--plurk {
+  --social-color: #fb923c;
+  --social-color-soft: rgba(251, 146, 60, 0.2);
+  --social-color-glow: rgba(251, 146, 60, 0.45);
+}
+/* DC：淡紫（暫不開放） */
+.social-card--dc {
+  --social-color: #a78bfa;
+  --social-color-soft: rgba(167, 139, 250, 0.2);
+  --social-color-glow: rgba(167, 139, 250, 0.45);
+}
+/* 窄螢幕：說明文字可換行、箭頭不壓縮 */
+.social-meta {
+  overflow-wrap: anywhere;
+}
+.social-arrow {
+  white-space: nowrap;
+}
+@media (max-width: 480px) {
+  .social-card {
+    gap: 0.7rem;
+    padding: 0.75rem 0.85rem;
+  }
+  .social-icon {
+    width: 2.3rem;
+    height: 2.3rem;
+  }
+}
+
+/* ============================================================
+   📖 層級卡片系統（坑單 / 推角＆CP 共用）   .tier      → 層級卡片容器
+   .tier--xxx → 層級色彩變體（gold / white / purple / pink）
+   ============================================================ */.tier {
+  position: relative;
+  padding: 1rem 1.15rem 1.1rem 1.35rem;
+  border-radius: 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
+}
+.tier + .tier {
+  margin-top: 1rem;
+}
+
+/* Tier 左側的層級色條 */
+.tier::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 1rem;
+  bottom: 1rem;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+}
+
+/* ── 層級色彩變體 ── */
+/* gold：玫瑰金（主坑） */
+.tier--gold::before { background: linear-gradient(to bottom, #BB9955, rgba(187, 153, 85, 0.35)); }
+.tier--gold .tier-label { color: #E8C87A; }
+.tier--gold .tier-tag {
+  background: rgba(187, 153, 85, 0.22);
+  border: 1px solid rgba(187, 153, 85, 0.55);
+  color: #F0D9A0;
+}
+/* white：素白（接觸過） */
+.tier--white::before { background: linear-gradient(to bottom, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.15)); }
+.tier--white .tier-label { color: rgba(255, 255, 255, 0.88); }
+.tier--white .tier-tag {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  color: rgba(255, 255, 255, 0.92);
+}
+/* purple：淡紫（推角） */
+.tier--purple::before { background: linear-gradient(to bottom, #c084fc, rgba(192, 132, 252, 0.3)); }
+.tier--purple .tier-label { color: #d8b4fe; }
+.tier--purple .tier-tag {
+  background: rgba(147, 51, 234, 0.24);
+  border: 1px solid rgba(192, 132, 252, 0.5);
+  color: #e9d5ff;
+}
+/* pink：粉紅（CP） */
+.tier--pink::before { background: linear-gradient(to bottom, #f472b6, rgba(244, 114, 182, 0.3)); }
+.tier--pink .tier-label { color: #f9a8d4; }
+.tier--pink .tier-tag {
+  background: rgba(236, 72, 153, 0.22);
+  border: 1px solid rgba(244, 114, 182, 0.5);
+  color: #fbcfe8;
+}
+/* navy：深藍（樂團） */
+.tier--navy::before { background: linear-gradient(to bottom, #4f7fd6, rgba(79, 127, 214, 0.3)); }
+.tier--navy .tier-label { color: #93b4e8; }
+.tier--navy .tier-tag {
+  background: rgba(30, 64, 175, 0.32);
+  border: 1px solid rgba(96, 140, 220, 0.55);
+  color: #c7d8f5;
+}
+/* ice：淺藍（P主）→ 從香椎的位置漸層到紫色（位置由 JS 量測） */
+.tier--ice::before {
+  background: linear-gradient(
+    to bottom,
+    #7dd3fc 0%,
+    #7dd3fc var(--violet-start, 60%),
+    #a78bfa calc(var(--violet-start, 60%) + (100% - var(--violet-start, 60%)) / 2),
+    #c084fc 100%
+  );
+}
+.tier--ice .tier-label { color: #bae6fd; }
+.tier--ice .tier-tag {
+  background: rgba(14, 165, 233, 0.2);
+  border: 1px solid rgba(125, 211, 252, 0.5);
+  color: #e0f2fe;
+}
+
+/* ── Tier 標題列 ── */
+.tier-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  margin-bottom: 0.7rem;
+}
+.tier-label {
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+/* Tier 標題旁的小字說明 */
+.tier-head-note {
+  font-size: 0.74rem;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  color: rgba(255, 255, 255, 0.42);
+}
+/* 小字裡的「主推」範例（帶底線） */
+.tier-head-note .note-main {
+  color: rgba(255, 255, 255, 0.85);
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.4);
+}
+
+/* ── 帶說明的清單（主坑 / 推角）── */
+.tier-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.tier-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.5rem 0;
+  line-height: 1.7;
+  font-size: 0.875rem;
+  color: rgba(255, 255, 255, 0.85);
+}
+.tier-list li + li {
+  border-top: 1px dashed rgba(255, 255, 255, 0.12);
+}
+
+/* ── 堆疊式：標籤在上、說明在下（多行內容時用）── */
+.tier-list--stack li {
+  display: block;
+  padding: 0.6rem 0;
+}
+.tier-list--stack .tier-tag {
+  margin-bottom: 0.35rem;
+}
+.tier-lines p {
+  margin: 0;
+  padding-left: 0.15rem;
+  line-height: 1.65;
+}
+/* 說明文字強制換到第二行，與其他項目一致（標籤自己佔第一行） */
+.tier-list .tier-desc-line {
+  flex-basis: 100%;
+}
+.tier-empty {
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.45);
+  font-style: italic;
+}
+
+/* ============================================================
+   🎮 遊戲ID 手風琴列表（一次只開一張圖）
+   ============================================================ */
+.game-id-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.game-id-item {
+  border-radius: 0.75rem;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+  transition: border-color 0.3s ease, background 0.3s ease;
+}
+.game-id-item.is-open {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(232, 200, 122, 0.45);
+}
+.game-id-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.65rem 0.9rem;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+}
+.game-id-name {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: 0.03em;
+  flex: 1 1 auto;
+}
+.game-id-code {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.85);
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+  user-select: all;
+}
+.game-id-chevron {
+  font-size: 0.7rem;
+  color: rgba(255, 255, 255, 0.5);
+  transition: transform 0.3s ease;
+}
+.game-id-server {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.55);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  margin-right: 0.15rem;
+}
+.game-id-item.is-open .game-id-chevron {
+  transform: rotate(180deg);
+  color: #E8C87A;
+}
+.game-id-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.35s ease;
+}
+.game-id-item.is-open .game-id-panel {
+  grid-template-rows: 1fr;
+}
+.game-id-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+.game-id-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  padding: 0 0.6rem;
+  opacity: 0;
+  transition: opacity 0.3s ease 0.05s;
+}
+.game-id-item.is-open .game-id-img {
+  opacity: 1;
+}
+/* 圖片右上角的放大圖示 */
+.game-id-zoom {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.85rem;
+  width: 1.9rem;
+  height: 1.9rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.85rem;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.9);
+  border-radius: 0.5rem;
+  background: rgba(10, 12, 30, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease, background 0.25s ease, border-color 0.25s ease;
+}
+.game-id-item.is-open .game-id-zoom {
+  opacity: 1;
+  pointer-events: auto;
+}
+.game-id-zoom:hover {
+  background: rgba(232, 200, 122, 0.25);
+  border-color: rgba(232, 200, 122, 0.7);
+}
+.game-id-figure {
+  position: relative;
+  margin: 0;
+}
+
+/* 放大圖片：彈出一個較大的視窗（對話框） */
+.game-id-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background: rgba(4, 6, 20, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+.game-id-lightbox.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+/* 對話框本體：比原本卡片大很多，但不佔滿整個螢幕 */
+.game-id-lightbox-dialog {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(92vw, 1100px);
+  max-height: 88vh;
+  padding: 0.85rem;
+  border-radius: 1rem;
+  background: rgba(14, 17, 38, 0.92);
+  border: 1px solid rgba(232, 200, 122, 0.35);
+  box-shadow: 0 0 40px rgba(0, 0, 0, 0.6), 0 0 22px rgba(232, 200, 122, 0.12);
+  transform: scale(0.97);
+  transition: transform 0.25s ease;
+}
+.game-id-lightbox.is-visible .game-id-lightbox-dialog {
+  transform: scale(1);
+}
+.game-id-lightbox-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0 0.15rem 0.6rem;
+}
+.game-id-lightbox-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.85);
+}
+/* 圖片：等比縮放塞進對話框，不放大超過原始尺寸 */
+.game-id-lightbox img {
+  display: block;
+  margin: 0 auto;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  min-height: 0;
+  flex: 0 1 auto;
+  object-fit: contain;
+  border-radius: 0.5rem;
+  background: rgba(0, 0, 0, 0.25);
+  user-select: none;
+  -webkit-user-drag: none;
+  /* 手機版：支援雙指縮放 / 雙擊放大 / 放大後拖曳 */
+  touch-action: none;
+  transform-origin: center center;
+  will-change: transform;
+}
+.game-id-lightbox img.is-animating {
+  transition: transform 0.22s ease;
+}
+.game-id-lightbox img.is-zoomed {
+  cursor: grab;
+}
+.game-id-lightbox img.is-dragging {
+  cursor: grabbing;
+}
+/* 縮放提示：只在觸控裝置顯示 */
+.game-id-lightbox-hint {
+  display: none;
+  font-size: 0.7rem;
+  letter-spacing: 0.03em;
+  color: rgba(255, 255, 255, 0.45);
+}
+@media (hover: none) and (pointer: coarse) {
+  .game-id-lightbox-hint {
+    display: inline;
+  }
+}
+.game-id-lightbox-close {
+  flex: 0 0 auto;
+  width: 2rem;
+  height: 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.8);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+.game-id-lightbox-close:hover {
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}
+/* 圖片底下的 ID + 複製 */
+/* 圖片底下的 ID + 複製：ID 置中，複製按鈕放右側但不影響置中 */
+.game-id-meta {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 0.6rem 0.7rem;
+}
+.game-id-meta .game-id-code {
+  grid-column: 2;
+  justify-self: center;
+  min-width: 0;
+}
+.game-id-meta .game-id-copy {
+  grid-column: 3;
+  justify-self: start;
+  margin-left: 0.25rem;
+}
+.game-id-copy {
+  padding: 0.2rem 0.6rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.85);
+  border-radius: 0.4rem;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+.game-id-copy:hover {
+  background: rgba(232, 200, 122, 0.18);
+  border-color: rgba(232, 200, 122, 0.6);
+  color: #fff;
+}
+.game-id-copy.is-copied {
+  background: rgba(74, 222, 128, 0.2);
+  border-color: rgba(74, 222, 128, 0.6);
+  color: #bbf7d0;
+}
+.tier-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.18rem 0.6rem;
+  border-radius: 0.45rem;
+  line-height: 1.35;
+  font-weight: 700;
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+/* 單一項目指定顏色（不影響整張卡的層級色） */
+.tier-list .tier-tag.tier-tag--violet {
+  background: rgba(147, 51, 234, 0.24);
+  border: 1px solid rgba(192, 132, 252, 0.5);
+  color: #e9d5ff;
+}
+
+/* ── 「有坑過的」：欄位標題 + 角色分級（變體4+B）── */
+/* 遊戲名：亮白粗體 + 右側細直線分隔，像雜誌欄位標題 */
+.tier-list--field li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.55rem;
+}
+.tier-list--field .tier-field {
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.9);
+  padding-right: 0.55rem;
+  border-right: 2px solid rgba(255, 255, 255, 0.22);
+}
+/* 主推角色：純白粗體 + 白色底線強調 */
+.tier-list--field .tier-main {
+  font-weight: 700;
+  color: #ffffff;
+  font-size: 0.92rem;
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.35);
+  padding-bottom: 1px;
+}
+/* 副推角色：淡灰小字 */
+.tier-list--field .tier-sub {
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.45);
+}
+/* 分隔斜線 */
+.tier-list--field .tier-slash {
+  color: rgba(255, 255, 255, 0.28);
+}
+
+/* ── 📱 手機版：讓「遊戲名 + 角色」維持同一行 ──
+   問題：手機版欄位可用寬度只有 325px，但最長的一行
+   （starsavior ／ M教授 ／ 希爾德、夏爾、塔妮婭、瑟萊絲）
+   自然寬度需要 368px，會被擠成兩行。
+   解法：手機版縮小欄位標題與副推角色的字級、減少間距，
+        讓整列能塞進同一行。
+   ──────────────────────────────────────────────────────── */
+@media (max-width: 768px) {
+  .tier-list--field li {
+    flex-wrap: nowrap;
+    gap: 0.3rem;
+  }
+  .tier-list--field .tier-field {
+    font-size: 0.72rem;
+    letter-spacing: 0.02em;
+    padding-right: 0.3rem;
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+  .tier-list--field .tier-main {
+    font-size: 0.8rem;
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+  .tier-list--field .tier-sub {
+    font-size: 0.68rem;
+    flex: 0 1 auto;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tier-list--field .tier-slash {
+    flex: 0 0 auto;
+    font-size: 0.68rem;
+  }
+}
+
+/* ── 多行項目：標籤 + 說明可換行（藍色星原、白銀之城）── */
+.tier-list--field li.tier-item--stack {
+  flex-wrap: wrap;
+}
+.tier-list--field .tier-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+.tier-list--field .tier-note-line {
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.6);
+  line-height: 1.6;
+}
+@media (max-width: 768px) {
+  /* 手機版：標籤在第一欄，名字與備註對齊在第二欄 */
+  .tier-list--field li.tier-item--stack {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 0.45rem;
+    align-items: baseline;
+  }
+  .tier-list--field li.tier-item--stack .tier-field {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  /* 用 contents 讓 stack 裡的元素直接排進外層 grid */
+  .tier-list--field li.tier-item--stack .tier-stack {
+    display: contents;
+  }
+  .tier-list--field li.tier-item--stack .tier-stack > span:first-child {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  /* 備註換到第二行，起點對齊名字（汀字） */
+  .tier-list--field .tier-note-line {
+    grid-column: 2;
+    grid-row: 2;
+    font-size: 0.72rem;
+  }
+}
+
+/* ── 標籤網格（接觸過）── */
+.tier-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: 0.45rem 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tier-grid li {
+  margin: 0;
+  line-height: 1.5;
+  display: flex;
+}
+.tier-grid .tier-tag {
+  width: 100%;
+  padding: 0.3rem 0.7rem;
+  line-height: 1.4;
+  font-weight: 600;
+  font-size: 0.8rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  justify-content: flex-start;
+}
+
+/* ── 底部註解 ── */
+.tier-note {
+  margin-top: 1rem;
+  font-size: 0.82rem;
+  line-height: 1.65;
+  color: rgba(255, 255, 255, 0.6);
+  border-left: 2px solid rgba(255, 255, 255, 0.15);
+  padding-left: 0.7rem;
 }
 
 /* 「可能會雷到你的地方」標籤左側紅藍漸層線 */
@@ -326,8 +1569,11 @@
 .shooting-star {
   position: fixed;
   will-change: transform;
-  contain: layout paint;
   isolation: isolate;
+}
+/* 流星的頭部亮點有外擴光暈，不能被 contain:paint 裁掉 */
+.shooting-star {
+  contain: none;
 }
 
 body * {
@@ -337,7 +1583,7 @@ body * {
 
 
 .trail {
-  position: absolute;
+  position: fixed;
   width: 10px;
   height: 10px;
   border-radius: 50%;
@@ -347,20 +1593,26 @@ body * {
     0 0 12px #FFD966AA,
     0 0 24px #FFEFAA66; /* 添加柔光層次 */
   pointer-events: none;
-  transform: translate(-50%, -50%);
+  /* ⚠️ 定位改用 transform（合成層），不用 left/top（觸發重排）
+     ⚠️ 動畫的 transform 必須包含位移，否則會覆蓋掉定位用的 translate */
+  transform: translate3d(var(--tx, 0px), var(--ty, 0px), 0) translate(-50%, -50%);
   animation: fadeOut 0.6s ease-out forwards;
+  will-change: transform, opacity;
+  contain: strict;
   z-index: 9999;
 }
 
-/* ✅ 淡出動畫 */
+/* ✅ 淡出動畫
+   ⚠️ 必須保留 translate 位移，否則會覆蓋 .trail 用於定位的 transform，
+      讓光點跳回左上角。 */
 @keyframes fadeOut {
   from {
     opacity: 1;
-    transform: scale(1);
+    transform: translate3d(var(--tx, 0px), var(--ty, 0px), 0) translate(-50%, -50%) scale(1);
   }
   to {
     opacity: 0;
-    transform: scale(0.4);
+    transform: translate3d(var(--tx, 0px), var(--ty, 0px), 0) translate(-50%, -50%) scale(0.4);
   }
 }
 
@@ -411,6 +1663,22 @@ body * {
 }
 .text-glow-rainbow {
   animation: rainbowGlow 1.2s ease-in-out infinite;
+  font-weight: bold;
+}
+
+/* ✅ 菠蘿吉：金黃色光效（超稀有，機率最低） */
+@keyframes pineappleGlow {
+  0%, 100% {
+    color: #FFD966;
+    text-shadow: 0 0 8px #FFD966, 0 0 16px #FFB347, 0 0 30px #FF8C00;
+  }
+  50% {
+    color: #FFF3B0;
+    text-shadow: 0 0 12px #FFF3B0, 0 0 24px #FFD966, 0 0 44px #FF8C00;
+  }
+}
+.text-glow-pineapple {
+  animation: pineappleGlow 1.8s ease-in-out infinite;
   font-weight: bold;
 }
 
@@ -531,69 +1799,287 @@ body * {
 /* 📱 手機版浮動按鈕樣式 */
 /* 已移除浮動按鈕相關樣式 */
 
-/* 手機版隱藏桌面版百寶箱 */
-@media (max-width: 767px) {
-  .desktop-fortune-container {
-    display: none !important;
-  }
+/* 桌機版百寶箱面板的顯示由 JS 依可用寬度決定 */
+
+/* ============================================================
+   🖥️ 桌機版三欄版面
+   中央內容永遠保持在視窗正中，兩側面板貼齊左右邊緣，
+   視窗縮放時不會互相擠壓或重疊。
+
+   ⚠️ 這段刻意不使用 @media (min-width: 1024px)：
+      桌面瀏覽器縮放（Ctrl +/-）會讓 CSS 視窗寬度跌破 1024px，
+      若包在 media query 內，縮放時會整段失效導致主內容滿版、
+      右側面板被推出畫面外。改由 JS 依實際是否為觸控裝置，
+      透過 body.is-touch-device 類別切換。
+   ============================================================ */
+/* 桌面版：中央捲動容器內容置中
+   ⚠️ 用 !important 覆蓋 Tailwind CDN 的 px-4，避免被後注入的樣式蓋掉 */
+div.fixed.inset-0.overflow-y-scroll {
+  padding-left: var(--zone-left, 0px) !important;
+  padding-right: var(--zone-right, 0px) !important;
+}
+/* 中央內容最大寬度（由 JS 依可用空間動態調整） */
+div.fixed.inset-0.overflow-y-scroll > * {
+  max-width: var(--main-max-w, 44rem);
+  margin-left: auto;
+  margin-right: auto;
+}
+/* 中央內容內的裝飾元素（浮動圖片等）不得溢出卡片，否則會撞進兩側面板 */
+div.fixed.inset-0.overflow-y-scroll > * > .relative {
+  overflow: visible;
+}
+/* ============================================================
+   🖥️ 桌機版主視覺名片卡片（僅電腦版）
+   ⚠️ 問題：上方 div.fixed.inset-0.overflow-y-scroll > * 的 max-width
+      （var(--main-max-w)）選擇器優先級比 Tailwind 的 .max-w-md 高，
+      導致設計者原本寫的 28rem (448px) 被蓋掉，
+      卡片寬度會隨視窗放大而跟著變長（617px → 704px）。
+
+      解法：桌機版專用選擇器，優先級高於上面那條，
+      讓卡片固定在 32rem (512px)，視窗再大也不會變長。
+      手機版不套用（is-touch-device 時維持原本的滿版流動版面）。
+   ============================================================ */
+body:not(.is-touch-device) div.fixed.inset-0.overflow-y-scroll > .hero-card {
+  max-width: 32rem;
+}
+/* 觸控裝置（真手機）才還原成滿版流動版面 */
+body.is-touch-device div.fixed.inset-0.overflow-y-scroll {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+body.is-touch-device div.fixed.inset-0.overflow-y-scroll > * {
+  max-width: none;
+  margin-left: 0;
+  margin-right: 0;
+}
+/* Tablet portrait (iPad): keep the hero card at a fixed width instead of full bleed */
+body.is-touch-device div.fixed.inset-0.overflow-y-scroll > .hero-card {
+  max-width: 32rem;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* ============================================================
+   📱 手機版溢出修正（僅限觸控裝置，不影響電腦版）
+   手機上卡片緊貼螢幕邊緣，導致：
+     1. 卡片的圓角邊框被螢幕邊緣切掉，看起來像「邊框溢出」
+     2. .corner-star 定位在 -12px，整顆跑到螢幕外被切一半
+     3. .falling-stars 用 width:100% 會多算一個 padding 寬度而撐破頁尾
+   ============================================================ */
+body.is-touch-device div.fixed.inset-0.overflow-y-scroll {
+  /* 留出 1rem 邊距，卡片邊框不會貼齊/溢出螢幕邊緣 */
+  padding-left: 1rem !important;
+  padding-right: 1rem !important;
+}
+/* 角落星星往內收，避免超出螢幕 */
+body.is-touch-device .corner-star {
+  top: -6px;
+  left: -6px;
+}
+body.is-touch-device .corner-star.br {
+  bottom: -6px;
+  right: -6px;
+  top: auto;
+  left: auto;
+}
+/* 星星飄落動畫：用 left/right 取代 width:100%，避免撐破父容器 */
+body.is-touch-device .falling-stars {
+  width: auto;
+  height: auto;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
 }
 
  </style>
 
 
 <script>
-  document.addEventListener('mousemove', function(e) {
-    const trail = document.createElement('div');
-    trail.className = 'trail';
-    trail.style.left = e.pageX + 'px';
-    trail.style.top = e.pageY + 'px';
-    document.body.appendChild(trail);
-    setTimeout(() => trail.remove(), 500); // 尾巴存活時間
-  });
+  /* ============================================================
+     金色游標拖尾（僅電腦版）
+     問題根因（已修覆）：
+        1. 原實作在每次 mousemove 都新建一個 .trail 元素，
+           但真實滑鼠的 mouse polling 可達 500-1000Hz，
+           快速滑動時會在短時間生成百個以上元素。
+        2. 原實作使用 left/top 定位，觸發重排（reflow）。
+        3. body * 通用規則給每個元素都加了 will-change:transform，
+           造成大量保留圖層記憶體。
 
-  // Mobile button handlers for toolbox and calendar popups
-  document.addEventListener('DOMContentLoaded', function() {
-    const toolCalendarBtn = document.getElementById('tool-calendar-btn');
-    const toolFortuneBtn = document.getElementById('tool-fortune-btn');
-    const mobileCalendarContainer = document.getElementById('mobile-calendar-container');
-    
-    // Handle calendar button click
-    if (toolCalendarBtn && mobileCalendarContainer) {
-      toolCalendarBtn.addEventListener('click', function() {
-        // 顯示行事曆
-        mobileCalendarContainer.classList.remove('hidden');
-        mobileCalendarContainer.style.top = '70px';
-        mobileCalendarContainer.style.left = '50%';
-        mobileCalendarContainer.style.transform = 'translateX(-50%)';
+     解法：
+        1. 用 requestAnimationFrame 限流（每幀最多一個），消除高頻率重建。
+        2. 改用 transform (translate3d) 定位，只觸發合成層。
+        3. 用數量上限保障元素總數，避免 DOM 暴增。
+        4. 只在真實觸控裝置上啟用（手機本身沒有滑鼠游標）。
+     ============================================================ */
+  (function () {
+    const isDesktop = () => window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    if (!isDesktop()) return;   // 手機版不啟用
 
-        // 滑動時自動關閉
-        function closeOnTouchMove() {
-          closeMobileCalendarBox();
-          window.removeEventListener('touchmove', closeOnTouchMove);
-          window.removeEventListener('scroll', closeOnTouchMove);
-        }
-        window.addEventListener('touchmove', closeOnTouchMove, { passive: true });
-        window.addEventListener('scroll', closeOnTouchMove, { passive: true });
+    const MAX_TRAILS = 40;     // 同時存在的光點上限
+    const TRAIL_LIFE = 500;    // 光點存活時間（毫秒）
 
-        // 點擊空白處自動關閉
-        currentMobilePopupId = 'mobile-calendar-container';
-        document.addEventListener('click', onDocumentClick, true);
-      });
+    let pending = false;
+    let lastX = 0, lastY = 0;
+    let liveTrails = 0;
+
+    function spawnTrail(x, y) {
+      if (liveTrails >= MAX_TRAILS) {
+        // 超過上限時，先清掉最舊的一個
+        const oldest = document.querySelector('.trail');
+        if (oldest) { oldest.remove(); liveTrails--; }
+      }
+      const trail = document.createElement('div');
+      trail.className = 'trail';
+      // 用 CSS 變數傳遞位置，避免分散小數值字串解析
+      trail.style.setProperty('--tx', x + 'px');
+      trail.style.setProperty('--ty', y + 'px');
+      document.body.appendChild(trail);
+      liveTrails++;
+      setTimeout(() => { trail.remove(); liveTrails--; }, TRAIL_LIFE);
     }
-    
-    // Handle fortune/toolbox button click - 已移除浮動彈窗功能
+
+    function onFrame() {
+      pending = false;
+      spawnTrail(lastX, lastY);
+    }
+
+    document.addEventListener('mousemove', function (e) {
+      lastX = e.clientX;
+      lastY = e.clientY;
+      // 每帧最多生成一個光點，避免快速滑動時爆發
+      if (!pending) {
+        pending = true;
+        requestAnimationFrame(onFrame);
+      }
+    }, { passive: true });
+  })();
+
+  // Mobile button handlers for toolbox popups
+  document.addEventListener('DOMContentLoaded', function() {
+    const toolFortuneBtn = document.getElementById('tool-fortune-btn');
+    const toolNumberBtn = document.getElementById('tool-number-btn');
+
+    // Handle fortune button click → 今日籤詩
     if (toolFortuneBtn) {
       toolFortuneBtn.addEventListener('click', function() {
-        // 隱藏行事曆
-        if (mobileCalendarContainer) {
-          mobileCalendarContainer.classList.add('hidden');
-        }
-        
-        // 為手機版創建百寶箱彈窗
         createMobileFortuneBox();
+        // 預設顯示「今日籤詩」區
+        switchMobileSection('fortune');
+      });
+    }
+
+    // Handle number button click → 命運數字
+    if (toolNumberBtn) {
+      toolNumberBtn.addEventListener('click', function() {
+        createMobileFortuneBox();
+        // 顯示「命運數字」區
+        switchMobileSection('number');
       });
     }
   });
+
+  /**
+   * 切換手機版百寶屋的內容區（今日籤詩 / 命運數字 互斥）
+   * @param {'fortune'|'number'} mode
+   */
+  function switchMobileSection(mode) {
+    const fortuneSec = document.getElementById('mobile-fortune-section');
+    const numberSec = document.getElementById('mobile-number-section');
+
+    // ⚠️ 切換前先中止籤詩的逐字動畫並解除 isDrawing 鎖，
+    //    否則動畫會繼續跑，且下次按抽籤會被鎖住沒反應。
+    if (fortuneRevealTimer) {
+      clearInterval(fortuneRevealTimer);
+      fortuneRevealTimer = null;
+    }
+    isDrawing = false;
+
+    if (mode === 'number') {
+      if (fortuneSec) fortuneSec.classList.add('hidden');
+      if (numberSec) numberSec.classList.remove('hidden');
+      // 回到設定頁
+      const setup = document.getElementById('mobile-number-setup');
+      const result = document.getElementById('mobile-number-result');
+      const err = document.getElementById('mobile-number-error');
+      if (setup) setup.classList.remove('hidden');
+      if (result) result.classList.add('hidden');
+      if (err) { err.classList.add('hidden'); err.textContent = ''; }
+    } else {
+      if (fortuneSec) fortuneSec.classList.remove('hidden');
+      if (numberSec) numberSec.classList.add('hidden');
+    }
+  }
+
+  /** 手機版：重新回到命運數字的設定頁 */
+  function reopenMobileNumberSetup() {
+    const setup = document.getElementById('mobile-number-setup');
+    const result = document.getElementById('mobile-number-result');
+    const err = document.getElementById('mobile-number-error');
+    if (setup) setup.classList.remove('hidden');
+    if (result) result.classList.add('hidden');
+    if (err) { err.classList.add('hidden'); err.textContent = ''; }
+  }
+
+  /** 手機版：確認抽取命運數字 */
+  function confirmMobileNumberDraw() {
+    const minEl = document.getElementById('mnd-min');
+    const maxEl = document.getElementById('mnd-max');
+    const countEl = document.getElementById('mnd-count');
+    const errEl = document.getElementById('mobile-number-error');
+
+    const showError = function (msg) {
+      if (!errEl) return;
+      errEl.textContent = msg;
+      errEl.classList.remove('hidden');
+    };
+
+    const min = parseInt(minEl && minEl.value, 10);
+    const max = parseInt(maxEl && maxEl.value, 10);
+    const count = parseInt(countEl && countEl.value, 10);
+
+    // ── 輸入驗證 ──
+    if (isNaN(min) || isNaN(max)) { showError('請填寫有效的數字範圍！'); return; }
+    if (isNaN(count) || count < 1) { showError('「抽幾個」請填寫大於 0 的整數！'); return; }
+    if (max < min) { showError('範圍迄必須大於或等於範圍起哦！'); return; }
+
+    const total = max - min + 1;
+    if (count > total) {
+      showError('範圍內只有 ' + total + ' 個數字，抽不了 ' + count + ' 個哦！');
+      return;
+    }
+
+    // ── 抽出不重複的數字（Fisher–Yates 部分洗牌）──
+    const pool = [];
+    for (let i = min; i <= max; i++) pool.push(i);
+    const picked = [];
+    for (let i = 0; i < count; i++) {
+      const idx = Math.floor(Math.random() * pool.length);
+      picked.push(pool.splice(idx, 1)[0]);
+    }
+
+    // ── 顯示結果 ──
+    const valuesEl = document.getElementById('mobile-number-values');
+    const infoEl = document.getElementById('mobile-number-info');
+    if (infoEl) {
+      infoEl.textContent = '範圍 ' + min + ' ~ ' + max + '　抽出 ' + count + ' 個';
+    }
+    if (valuesEl) {
+      valuesEl.innerHTML = '';
+      picked.forEach(function (v) {
+        const span = document.createElement('span');
+        span.className = 'px-2 py-0.5 rounded-md bg-yellow-300/15 ring-1 ring-yellow-300/30';
+        span.textContent = v;
+        valuesEl.appendChild(span);
+      });
+    }
+
+    const setup = document.getElementById('mobile-number-setup');
+    const result = document.getElementById('mobile-number-result');
+    if (setup) setup.classList.add('hidden');
+    if (result) result.classList.remove('hidden');
+    if (errEl) { errEl.classList.add('hidden'); errEl.textContent = ''; }
+  }
 
   // 創建手機版百寶箱彈窗（全域函數）
   function createMobileFortuneBox() {
@@ -602,25 +2088,91 @@ body * {
     // 已移除手機版遮罩
     
     // 建立彈窗
-    var isAndroid = /android/i.test(navigator.userAgent);
     const popup = document.createElement('div');
     popup.id = 'mobile-fortune-popup';
-    popup.className = 'fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-[9999] w-80 ' + (isAndroid ? 'bg-[#0b0c29]/90' : 'bg-white/10 backdrop-blur-md') + ' rounded-2xl border border-white/20 shadow-xl p-4 text-white text-center';
+    popup.className = 'fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-[9999] w-80 bg-[#0b0c29]/90 backdrop-blur-md rounded-2xl border border-white/20 shadow-xl p-4 text-white text-center';
 
     popup.innerHTML = `
-      <h2 class="text-lg font-bold text-yellow-400 text-center mb-2 main-title">雪球的百寶屋</h2>
-      <div class="text-sm text-white text-center leading-relaxed mb-4">
-        抽個籤玩玩，說不定會抽到隱藏籤哦！<br>
-        本抽籤由 <span class="font-semibold text-amber-300">菠蘿法師</span> 提供，<br>
-        純屬娛樂性質，別太在意結果哦！
+      <h2 class="text-lg font-bold text-red-500 text-center mb-2 main-title">麵包的百寶屋</h2>
+
+      <!-- 📜 今日籤詩區（與命運數字互斥顯示） -->
+      <div id="mobile-fortune-section">
+        <div class="text-sm text-white text-center leading-relaxed mb-4">
+          抽個籤玩玩，說不定會抽到隱藏籤哦！<br>
+          本抽籤由 <span class="font-semibold text-red-500">菠蘿法師</span> 提供，<br>
+          純屬娛樂性質，別太在意結果哦！
+        </div>
+        <button onclick="drawMobileFortune()" class="w-full py-2 rounded-md bg-white/10 hover:bg-white/20 transition font-medium text-white mb-3">
+          今日籤詩
+        </button>
+        <div id="mobile-fortune-text" class="text-yellow-100 text-sm mt-3 whitespace-pre-line leading-relaxed tracking-wide"></div>
+        <button onclick="closeMobileFortuneBox()" class="w-full mt-3 py-2 rounded-md bg-white/10 hover:bg-white/20 transition font-medium text-white">
+          ❌ 關閉
+        </button>
       </div>
-      <button onclick="drawMobileFortune()" class="w-full py-2 rounded-md bg-white/10 hover:bg-white/20 transition font-medium text-white mb-3">
-        今日籤詩
-      </button>
-      <div id="mobile-fortune-text" class="text-yellow-100 text-sm mt-3 whitespace-pre-line leading-relaxed tracking-wide"></div>
-      <button onclick="closeMobileFortuneBox()" class="w-full mt-3 py-2 rounded-md bg-white/10 hover:bg-white/20 transition font-medium text-white">
-        ❌ 關閉
-      </button>
+
+      <!-- 🎲 命運數字區（設定頁 → 結果頁，兩階段共用同一容器） -->
+      <div id="mobile-number-section" class="hidden">
+        <!-- ① 設定頁 -->
+        <div id="mobile-number-setup">
+          <div class="text-center mb-3">
+            <div class="text-base font-bold mb-1">🎲 命運數字</div>
+            <div class="text-xs text-white/70 leading-relaxed">
+              不知道抽盲抽要抽哪一個or幾包？<br>
+              抽個命運數字決定！
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 mb-2">
+            <label class="text-xs text-white/80 w-12 shrink-0" for="mnd-min">範圍起</label>
+            <input id="mnd-min" type="number" inputmode="numeric" value="1"
+              class="min-w-0 flex-1 px-2 py-1 rounded-md bg-white/10 border border-white/20 text-white text-sm focus:outline-none focus:border-white/40">
+          </div>
+          <div class="flex items-center gap-2 mb-2">
+            <label class="text-xs text-white/80 w-12 shrink-0" for="mnd-max">範圍迄</label>
+            <input id="mnd-max" type="number" inputmode="numeric" value="10"
+              class="min-w-0 flex-1 px-2 py-1 rounded-md bg-white/10 border border-white/20 text-white text-sm focus:outline-none focus:border-white/40">
+          </div>
+          <div class="flex items-center gap-2 mb-3">
+            <label class="text-xs text-white/80 w-12 shrink-0" for="mnd-count">抽幾個</label>
+            <input id="mnd-count" type="number" inputmode="numeric" value="1" min="1"
+              class="min-w-0 flex-1 px-2 py-1 rounded-md bg-white/10 border border-white/20 text-white text-sm focus:outline-none focus:border-white/40">
+          </div>
+
+          <p id="mobile-number-error" class="hidden text-xs text-red-400 mb-2 leading-relaxed"></p>
+
+          <div class="flex gap-2">
+            <button type="button" onclick="confirmMobileNumberDraw()"
+              class="flex-1 py-2 rounded-md bg-red-500/30 hover:bg-red-500/50 transition font-medium text-white">
+              確認抽取
+            </button>
+            <button type="button" onclick="closeMobileFortuneBox()"
+              class="flex-1 py-2 rounded-md bg-white/10 hover:bg-white/20 transition font-medium text-white">
+              取消
+            </button>
+          </div>
+        </div>
+
+        <!-- ② 結果頁 -->
+        <div id="mobile-number-result" class="hidden">
+          <div class="text-center mb-2">
+            <div class="text-base font-bold mb-1">🎲 命運數字</div>
+            <div id="mobile-number-info" class="text-xs text-white/70"></div>
+          </div>
+          <div id="mobile-number-values"
+            class="flex flex-wrap justify-center gap-2 text-2xl font-extrabold text-yellow-200 tracking-widest my-3"></div>
+          <div class="flex gap-2">
+            <button type="button" onclick="reopenMobileNumberSetup()"
+              class="flex-1 py-2 rounded-md bg-white/10 hover:bg-white/20 transition font-medium text-white">
+              重新設定
+            </button>
+            <button type="button" onclick="closeMobileFortuneBox()"
+              class="flex-1 py-2 rounded-md bg-white/10 hover:bg-white/20 transition font-medium text-white">
+              關閉
+            </button>
+          </div>
+        </div>
+      </div>
     `;
 
     // 滑動時自動關閉
@@ -647,14 +2199,13 @@ body * {
     const textEl = document.getElementById('mobile-fortune-text');
     
     // Generate fortune
-    const isRare = Math.random() < 0.05;
-    const fortune = isRare
-      ? rareFortune
-      : fortunes[Math.floor(Math.random() * fortunes.length)];
+    const roll = rollFortune();
+    const fortune = roll.text;
 
     // Reset text element
     textEl.textContent = "";
     textEl.classList.remove("text-glow-rainbow");
+    textEl.classList.remove("text-glow-pineapple");
     textEl.classList.remove("blink-red");
     
     // Apply special styling for special fortunes
@@ -663,7 +2214,9 @@ body * {
       textEl.classList.add("blink-red");
     }
 
-    if (isRare) {
+    if (roll.tier === 'super-rare') {
+      textEl.classList.add("text-glow-pineapple");
+    } else if (roll.tier === 'rare') {
       textEl.classList.add("text-glow-rainbow");
     }
 
@@ -675,9 +2228,11 @@ body * {
       i++;
       if (i >= chars.length) {
         clearInterval(interval);
+        fortuneRevealTimer = null;
         isDrawing = false;
       }
     }, 75);
+    fortuneRevealTimer = interval;
   }
   
   // 關閉手機版百寶箱（只移除 popup，不再需要移除 overlay）
@@ -691,90 +2246,103 @@ body * {
     document.removeEventListener('click', onDocumentClick, true);
   }
 
-  // 關閉手機版行事曆（同時移除 overlay 和隱藏彈窗）
-  window.closeMobileCalendarBox = function() {
-    const mobileCalendarContainer = document.getElementById('mobile-calendar-container');
-    if (mobileCalendarContainer) mobileCalendarContainer.classList.add('hidden');
-    removeGlobalPopupOverlay();
-    window.removeEventListener('touchmove', closeMobileCalendarBox);
-    window.removeEventListener('scroll', closeMobileCalendarBox);
-    currentMobilePopupId = null;
-    document.removeEventListener('click', onDocumentClick, true);
-  };
-
   let currentMobilePopupId = null;
   function onDocumentClick(e) {
     if (currentMobilePopupId) {
+      // 點擊的是工具列按鈕本身時，交由按鈕自己的 click handler 處理（切換開關）
+      const toggleBtn = e.target.closest && e.target.closest('#tool-number-btn, #tool-fortune-btn');
+      if (toggleBtn) return;
       const popup = document.getElementById(currentMobilePopupId);
       if (popup && !popup.contains(e.target)) {
         if (currentMobilePopupId === 'mobile-fortune-popup') {
           closeMobileFortuneBox();
-        } else if (currentMobilePopupId === 'mobile-calendar-container') {
-          closeMobileCalendarBox();
         }
       }
     }
   }
+
+  // 🌌 背景星空：產生 CSS clip-path 四角星，每顆獨立閃爍
+  (function buildStarfield() {
+    function render() {
+      const field = document.getElementById('starfield');
+      if (!field) return;
+
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      // 密度：每 8000px² 放 1 顆（比原本密一倍），仍保留大小與閃爍差異
+      const count = Math.max(40, Math.min(170, Math.round((w * h) / 8000)));
+
+      field.innerHTML = '';
+      const frag = document.createDocumentFragment();
+
+      for (let i = 0; i < count; i++) {
+        const star = document.createElement('div');
+        star.className = 'star';
+        const r = Math.random();
+        if (r < 0.32) star.classList.add('sm');
+        else if (r > 0.88) star.classList.add('lg');
+
+        star.style.left = (Math.random() * w) + 'px';
+        star.style.top = (Math.random() * h) + 'px';
+        // 隨機閃爍週期 2.4s ~ 6.8s，並給負 delay 讓星星一開始就處於不同相位
+        star.style.animationDuration = (2.4 + Math.random() * 4.4) + 's';
+        star.style.animationDelay = (-Math.random() * 6.8) + 's';
+
+        frag.appendChild(star);
+      }
+      field.appendChild(frag);
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', render);
+    } else {
+      render();
+    }
+
+    // 視窗尺寸變化時重新佈局（避免星星集中在舊的區域）
+    let resizeTimer;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(render, 300);
+    });
+  })();
 </script>
 
   </head>
 
-  <body class="text-white font-sans">
+  <body class="text-white">
+    <!-- 🌌 背景星空：CSS clip-path 四角星（由 JS 產生，隨機位置/大小/閃爍相位） -->
+    <div id="starfield" aria-hidden="true"></div>
+
+    <!-- ⬆️ 回到頂端按鈕（電腦版） -->
+    <button id="back-to-top-btn" class="fixed bottom-6 right-6 z-[9999] hidden md:flex items-center justify-center w-11 h-11 rounded-full bg-white/10 backdrop-blur-md text-white/90 ring-1 ring-white/25 hover:bg-white/20 hover:text-white hover:ring-white/50 hover:shadow-[0_0_16px_rgba(255,255,255,0.4)] transition-all duration-300 opacity-0 translate-y-3 pointer-events-none" aria-label="回到頂端">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5">
+        <path d="M12 19V5M5 12l7-7 7 7"/>
+      </svg>
+    </button>
+
     <!-- 手機版行事曆浮標按鈕 -->
     <!-- Removed mobile-calendar-btn as we now use the buttons in the toolbox -->
 
-    <!-- 更淡、更融入背景的現代感月曆元件 -->
-    <div id="calendar-container" class="fixed top-[80px] right-[120px] z-[9999] w-72 bg-white/5 backdrop-blur-md rounded-2xl border border-white/10 shadow-lg p-4 text-white select-none md:block hidden">
-      <h2 class="text-lg font-semibold text-center mb-2 tracking-wide main-title" style="color: #BB9955;">行事曆</h2>
-      <hr class="border-t border-yellow-200/40 w-4/5 mx-auto mb-3">
-      <div class="flex justify-between items-center mb-3">
-        <button onclick="prevMonth()" class="rounded-full bg-white/10 hover:bg-white/20 text-gray-200 w-8 h-8 flex items-center justify-center transition"><span class="text-lg">&#8592;</span></button>
-        <h3 id="calendar-month-year" class="text-sm font-semibold text-white/80 text-center"></h3>
-        <button onclick="nextMonth()" class="rounded-full bg-white/10 hover:bg-white/20 text-gray-200 w-8 h-8 flex items-center justify-center transition"><span class="text-lg">&#8594;</span></button>
+    <!-- 📑 快速瀏覽（固定在右上，雜誌風暗色卡片） -->
+    <div id="desktop-quick-toc" class="fixed top-[80px] right-[16px] z-[9999] w-72 text-white select-none hidden">
+      <!-- 外層：透明（不壓暗背景星空） -->
+      <div class="toc-transparent pt-[1.1rem] px-4 pb-5">
+        <!-- 內層 -->
+        <div class="toc-transparent-inner px-4 pt-0 pb-4">
+          <h2 class="toc-heading text-[11px] font-bold tracking-[0.28em] uppercase mb-4 text-center" style="color: #BB9955;">Contents</h2>
+          <!-- 標題下方的細金線 -->
+          <div class="h-[1.5px] mb-3" style="background: linear-gradient(to right, transparent, rgba(187,153,85,0.85), transparent);"></div>
+          <nav id="desktop-toc-nav" class="flex flex-col">
+            <button class="toc-link group relative block w-full text-left pl-4 py-2 text-[15px] font-medium tracking-wide text-white/60 hover:text-white transition-colors duration-500 before:absolute before:left-0 before:top-1/2 before:-translate-y-1/2 before:w-[2px] before:h-0 before:bg-[#BB9955] before:transition-all before:duration-500 hover:before:h-5" data-target="about-me">關於我 ｜ 菠蘿麵包</button>
+            <button class="toc-link group relative block w-full text-left pl-4 py-2 text-[15px] font-medium tracking-wide text-white/60 hover:text-white transition-colors duration-500 before:absolute before:left-0 before:top-1/2 before:-translate-y-1/2 before:w-[2px] before:h-0 before:bg-[#BB9955] before:transition-all before:duration-500 hover:before:h-5" data-target="fandom-card">麵包的坑單</button>
+            <button class="toc-link group relative block w-full text-left pl-4 py-2 text-[15px] font-medium tracking-wide text-white/60 hover:text-white transition-colors duration-500 before:absolute before:left-0 before:top-1/2 before:-translate-y-1/2 before:w-[2px] before:h-0 before:bg-[#BB9955] before:transition-all before:duration-500 hover:before:h-5" data-target="merch-photos">周邊照片集</button>
+          </nav>
+        </div>
       </div>
-      <div class="grid grid-cols-7 gap-1 text-center text-xs mb-1 text-white/60">
-        <div>日</div>
-        <div>一</div>
-        <div>二</div>
-        <div>三</div>
-        <div>四</div>
-        <div>五</div>
-        <div>六</div>
-      </div>
-      <div id="calendar-days" class="grid grid-cols-7 gap-1 text-center mb-2">
-        <!-- 日期將由 JavaScript 產生 -->
-      </div>
-      <hr class="border-t border-yellow-200/40 w-4/5 mx-auto my-3">
-      <div id="calendar-event" class="text-sm text-white/80 font-normal mt-1"></div>
     </div>
 
-    <!-- 手機版行事曆卡片 -->
-    <div id="mobile-calendar-container" class="fixed top-16 right-4 z-[9999] w-64 bg-white/5 backdrop-blur-md rounded-2xl border border-white/10 shadow-lg p-3 text-white select-none hidden md:hidden">
-      <h2 class="text-base font-semibold tracking-wide text-center main-title" style="color: #BB9955;">行事曆</h2>
-      <div class="flex justify-end items-center mb-2">
-        <button onclick="closeMobileCalendarBox()" class="text-white/70 hover:text-white text-lg">✕</button>
-      </div>
-      <hr class="border-t border-yellow-200/40 w-4/5 mx-auto mb-2">
-      <div class="flex justify-between items-center mb-2">
-        <button onclick="prevMonth()" class="rounded-full bg-white/10 hover:bg-white/20 text-gray-200 w-6 h-6 flex items-center justify-center transition text-sm">&#8592;</button>
-        <h3 id="mobile-calendar-month-year" class="text-xs font-semibold text-white/80 text-center"></h3>
-        <button onclick="nextMonth()" class="rounded-full bg-white/10 hover:bg-white/20 text-gray-200 w-6 h-6 flex items-center justify-center transition text-sm">&#8594;</button>
-      </div>
-      <div class="grid grid-cols-7 gap-1 text-center text-xs mb-1 text-white/60">
-        <div>日</div>
-        <div>一</div>
-        <div>二</div>
-        <div>三</div>
-        <div>四</div>
-        <div>五</div>
-        <div>六</div>
-      </div>
-      <div id="mobile-calendar-days" class="grid grid-cols-7 gap-1 text-center mb-2">
-        <!-- 日期將由 JavaScript 產生 -->
-      </div>
-      <hr class="border-t border-yellow-200/40 w-4/5 mx-auto my-2">
-      <div id="mobile-calendar-event" class="text-xs text-white/80 font-normal mt-1"></div>
-    </div>
+    <!-- 📅 行事曆（桌機版面板 / 手機版頁面內嵌） -->
 
     <script>
     let currentDate = new Date();
@@ -789,19 +2357,14 @@ body * {
       const monthYearElem = document.getElementById('calendar-month-year');
       const daysElem = document.getElementById('calendar-days');
       const eventElem = document.getElementById('calendar-event');
-      const mobileMonthYearElem = document.getElementById('mobile-calendar-month-year');
-      const mobileDaysElem = document.getElementById('mobile-calendar-days');
-      const mobileEventElem = document.getElementById('mobile-calendar-event');
-      
+
       const monthNames = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'];
       const monthYearText = `${currentYear}年 ${monthNames[currentMonth]}`;
       
       if (monthYearElem) monthYearElem.textContent = monthYearText;
-      if (mobileMonthYearElem) mobileMonthYearElem.textContent = monthYearText;
       
       // 清空日期格子
       if (daysElem) daysElem.innerHTML = '';
-      if (mobileDaysElem) mobileDaysElem.innerHTML = '';
       
       const firstDay = new Date(currentYear, currentMonth, 1).getDay();
       const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
@@ -811,7 +2374,6 @@ body * {
         const emptyDay = document.createElement('div');
         emptyDay.className = 'text-xs p-1 text-white/30';
         if (daysElem) daysElem.appendChild(emptyDay.cloneNode(true));
-        if (mobileDaysElem) mobileDaysElem.appendChild(emptyDay.cloneNode(true));
       }
       
       const today = new Date();
@@ -866,7 +2428,6 @@ body * {
         }
 
         if (daysElem) daysElem.appendChild(dayElem.cloneNode(true));
-        if (mobileDaysElem) mobileDaysElem.appendChild(dayElem.cloneNode(true));
       }
       
       // 事件區塊
@@ -896,7 +2457,9 @@ body * {
       } else if ((currentYear === 2025 || currentYear === 2026) && currentMonth === 11) {
         eventHTML = '<div class="text-yellow-200 font-semibold text-center mb-3">當月記事</div>' +
           '<ul class="text-sm text-white/80 text-left pl-4 mb-1" style="list-style: disc inside;">' +
-          '<li>😈 12/12 莫斯提馬的生日</li>' +
+          '<li>😈 12/12 <span class="inline-grid text-left align-top"><span>莫斯提馬的生日</span>' +
+          (currentYear === 2026 ? '<span>CWT74台北場</span>' : '') +
+          '</span></li>' +
           '<li>🕯️ 12/24 平安夜</li>' +
           '<li>🎄 12/25 聖誕節</li>' +
           '<li>🎆 12/31 年末</li>' +
@@ -904,7 +2467,6 @@ body * {
       }
       
       if (eventElem) eventElem.innerHTML = eventHTML;
-      if (mobileEventElem) mobileEventElem.innerHTML = eventHTML;
     }
 
     function prevMonth() {
@@ -930,19 +2492,110 @@ body * {
     document.addEventListener('DOMContentLoaded', initCalendar);
     </script>
 
-    <!-- 雪球的百寶屋（強化版） -->
-    <div class="fixed top-[80px] left-[80px] z-[9999] w-72 bg-white/5 backdrop-blur-md rounded-2xl border border-white/10 shadow-xl p-4 text-white text-center desktop-fortune-container">
-      <h2 class="text-lg font-bold text-yellow-400 text-center mb-2 main-title">雪球的百寶屋</h2>
-      <div class="text-sm text-white text-center leading-relaxed mb-4">
-        抽個籤玩玩，說不定會抽到隱藏籤哦！<br>
-        本抽籤由 <span class="font-semibold text-amber-300">菠蘿法師</span> 提供，<br>
-        純屬娛樂性質，別太在意結果哦！
+    <!-- 麵包的百寶屋（強化版） -->
+    <div id="desktop-fortune-panel" class="fortune-panel fixed top-[80px] left-[16px] z-[9999] w-72 text-white text-center desktop-fortune-container hidden">
+      <div class="fortune-head mb-3">
+        <h2 class="fortune-title main-title">麵包的百寶屋</h2>
+        <p class="fortune-sub">抽個籤玩玩，說不定會抽到隱藏籤哦！</p>
+        <div class="fortune-divider"></div>
+        <p class="fortune-note">純屬娛樂 · 由 <span class="fortune-caster">菠蘿法師</span> 提供</p>
       </div>
-      <button onclick="drawFortuneDesktop()" class="w-full py-1 rounded-md bg-white/10 hover:bg-white/20 transition font-medium text-white">
-        今日籤詩
-      </button>
-      <div id="fortune-box" class="hidden bg-gradient-to-br from-white/10 to-white/5 border border-white/20 rounded-xl p-4 text-sm text-yellow-100 font-medium shadow-md ring-1 ring-yellow-400/10 animate-fadein">
-        <div id="fortune-text" class="whitespace-pre-line leading-relaxed tracking-wide"></div>
+      <!-- 🎲 今日籤詩 / 命運數字（並排兩個按鈕） -->
+      <div class="grid grid-cols-2 gap-2">
+        <button onclick="drawFortuneDesktop()" class="fortune-btn">
+          <span class="fortune-btn-icon">📜</span>今日籤詩
+        </button>
+        <button onclick="openNumberDraw()" class="fortune-btn">
+          <span class="fortune-btn-icon">🎲</span>命運數字
+        </button>
+      </div>
+
+      <!-- ══════════════════════════════════════════════════════
+           共用視窗：籤詩 / 命運數字 互斥顯示（不會同時出現）
+           ══════════════════════════════════════════════════════ -->
+
+      <!-- 📜 籤詩區 -->
+      <div id="fortune-box" class="hidden relative bg-gradient-to-br from-white/10 to-white/5 border border-white/20 rounded-xl p-4 text-sm text-yellow-100 font-medium shadow-md ring-1 ring-yellow-400/10 animate-fadein">
+        <!-- ❌ 右上角關閉叉叉：收起已抽出的籤頁 -->
+        <button type="button" onclick="closeDesktopFortune()" aria-label="關閉籤詩" title="關閉"
+          class="absolute top-1.5 right-1.5 w-6 h-6 flex items-center justify-center rounded-full bg-white/10 hover:bg-white/25 text-white/70 hover:text-white text-xs leading-none transition select-none">✕</button>
+        <!-- 📜 今日籤詩的說明已移到「麵包的百寶屋」標題下方，這裡不再重複 -->
+        <div id="fortune-text" class="whitespace-pre-line leading-relaxed tracking-wide pr-5"></div>
+      </div>
+
+      <!-- 🎲 命運數字區（設定頁 → 結果頁，兩階段共用同一容器） -->
+      <div id="number-draw-box" class="hidden relative bg-gradient-to-br from-white/10 to-white/5 border border-white/20 rounded-xl p-4 text-sm text-yellow-100 font-medium shadow-md ring-1 ring-yellow-400/10 animate-fadein">
+        <!-- ❌ 右上角關閉叉叉 -->
+        <button type="button" onclick="closeDesktopFortune()" aria-label="關閉命運數字" title="關閉"
+          class="absolute top-1.5 right-1.5 w-6 h-6 flex items-center justify-center rounded-full bg-white/10 hover:bg-white/25 text-white/70 hover:text-white text-xs leading-none transition select-none">✕</button>
+
+        <!-- ① 設定頁：填範圍、抽幾個 -->
+        <div id="number-draw-setup">
+          <div class="text-center mb-3">
+            <div class="text-base font-bold mb-1">🎲 命運數字</div>
+            <div class="text-xs text-white/70 leading-relaxed">
+              不知道抽盲抽要抽哪一個or幾包？<br>
+              抽個命運數字決定！
+            </div>
+          </div>
+          <!-- 空一行，讓說明與輸入框之間留白 -->
+          <div class="h-3"></div>
+
+          <div class="flex items-center gap-2 mb-2">
+            <label class="text-xs text-white/80 w-12 shrink-0" for="nd-min">範圍起</label>
+            <input id="nd-min" type="number" inputmode="numeric" value="1"
+              class="min-w-0 flex-1 px-2 py-1 rounded-md bg-white/10 border border-white/20 text-white text-sm focus:outline-none focus:border-white/40">
+          </div>
+          <div class="flex items-center gap-2 mb-2">
+            <label class="text-xs text-white/80 w-12 shrink-0" for="nd-max">範圍迄</label>
+            <input id="nd-max" type="number" inputmode="numeric" value="10"
+              class="min-w-0 flex-1 px-2 py-1 rounded-md bg-white/10 border border-white/20 text-white text-sm focus:outline-none focus:border-white/40">
+          </div>
+          <div class="flex items-center gap-2 mb-3">
+            <label class="text-xs text-white/80 w-12 shrink-0" for="nd-count">抽幾個</label>
+            <input id="nd-count" type="number" inputmode="numeric" value="1" min="1"
+              class="min-w-0 flex-1 px-2 py-1 rounded-md bg-white/10 border border-white/20 text-white text-sm focus:outline-none focus:border-white/40">
+          </div>
+
+          <p id="number-draw-error" class="hidden text-xs text-red-400 mb-2 leading-relaxed"></p>
+
+          <div class="flex gap-2">
+            <button type="button" onclick="confirmNumberDraw()"
+              class="flex-1 py-1 rounded-md bg-red-500/30 hover:bg-red-500/50 transition font-medium text-white">
+              確認抽取
+            </button>
+            <button type="button" onclick="closeDesktopFortune()"
+              class="flex-1 py-1 rounded-md bg-white/10 hover:bg-white/20 transition font-medium text-white">
+              取消
+            </button>
+          </div>
+        </div>
+
+        <!-- ② 結果頁 -->
+        <div id="number-draw-result" class="hidden">
+          <div class="text-center mb-2">
+            <div class="text-base font-bold mb-1">🎲 命運數字</div>
+            <div class="text-xs text-white/70 leading-relaxed pr-5">
+              不知道抽盲抽要抽哪一個or幾包？<br>
+              抽個命運數字決定！
+            </div>
+            <!-- 空一行 -->
+            <div class="h-3"></div>
+            <div id="number-draw-info" class="text-xs text-white/70"></div>
+          </div>
+          <div id="number-draw-values"
+            class="flex flex-wrap justify-center gap-2 text-2xl font-extrabold text-yellow-200 tracking-widest my-3"></div>
+          <div class="flex gap-2">
+            <button type="button" onclick="reopenNumberDrawSetup()"
+              class="flex-1 py-1 rounded-md bg-white/10 hover:bg-white/20 transition font-medium text-white">
+              重新設定
+            </button>
+            <button type="button" onclick="closeDesktopFortune()"
+              class="flex-1 py-1 rounded-md bg-white/10 hover:bg-white/20 transition font-medium text-white">
+              關閉
+            </button>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -955,12 +2608,13 @@ body * {
   const img = document.createElement("img");
   img.src = "meronpan.png";
   img.className = "bread-float";
+
   const x = Math.random() * 80 + 10;
   const duration = 20 + Math.random() * 6;
 
-  img.style.left = `${x}vw`;
-  img.style.bottom = `-10vh`;
-  img.style.animationDuration = `${duration}s`;
+  img.style.left = x + 'vw';
+  img.style.top = '0px';
+  img.style.animationDuration = duration + 's';
 
   document.body.appendChild(img);
   setTimeout(() => img.remove(), duration * 1000);
@@ -979,21 +2633,35 @@ setInterval(createBread, 2000);
       function createShootingStar() {
         const star = document.createElement("div");
         star.classList.add("shooting-star");
-        const startX = Math.random() * 80 + 10;
-        const startY = Math.random() * 30;
-        const endX = startX - (Math.random() * 30 + 20);
-        const endY = startY + (Math.random() * 50 + 40);
-        const angle = Math.atan2(endY - startY, endX - startX) * 180 / Math.PI;
-        star.style.top = `${startY}vh`;
-        star.style.left = `${startX}vw`;
-        star.style.transform = `rotate(${angle}deg)`;
+
+        /* 起點：靠上方，讓流星看起來是「從天際劃過」 */
+        const startX = 20 + Math.random() * 80;      // vw
+        const startY = 4 + Math.random() * 22;       // vh
+
+        /* 方向：右上往左下，CSS 角度 0°=右 */
+        const angle = 118 + Math.random() * 40;
+        /* 距離：依角度與起點，確保能劃過可見範圍 */
+        const dist = 95 + Math.random() * 75;         // vmax
+        /* 軌跡微微下彎，讓它不像被切出來的直線 */
+        const curve = (Math.random() * 14 - 7).toFixed(1);
+
+        star.style.setProperty("--meteor-angle", angle.toFixed(2) + "deg");
+        star.style.setProperty("--meteor-dist", dist.toFixed(0) + "vmax");
+        star.style.setProperty("--meteor-curve", curve + "deg");
+        star.style.setProperty("--meteor-len", (130 + Math.random() * 130).toFixed(0) + "px");
+        const dur = 1.9 + Math.random() * 1.4;
+        star.style.setProperty("--meteor-dur", dur.toFixed(2) + "s");
+
+        star.style.top = startY + "vh";
+        star.style.left = startX + "vw";
+
         document.body.appendChild(star);
-        setTimeout(() => star.remove(), 4000);
+        setTimeout(() => star.remove(), (dur + 0.4) * 1000);
       }
 
       function launchRandomStar() {
         createShootingStar();
-        const nextDelay = Math.random() * 3000 + 6000;
+        const nextDelay = Math.random() * 5000 + 8000;
         setTimeout(launchRandomStar, nextDelay);
       }
 
@@ -1004,12 +2672,12 @@ setInterval(createBread, 2000);
     <div class="fixed inset-0 overflow-y-scroll flex flex-col items-center justify-start px-4 py-12 space-y-12 z-10">
       <img src="avatar.JPG" alt="我的頭貼"
           class="avatar-img mx-auto -mb-4 z-10 fade-in" />
-      <div class="bg-white/10 backdrop-blur-lg p-6 rounded-2xl shadow-xl max-w-md w-full text-center border border-white/20">
-        <h1 class="main-title text-3xl font-extrabold text-transparent bg-gradient-to-r from-indigo-500 via-purple-400 to-pink-400 bg-clip-text drop-shadow-[0_0_6px_rgba(180,160,255,0.4)]">
+      <div class="hero-card hero-card--silver relative p-6 max-w-md w-full text-center">
+        <h1 class="main-title text-3xl font-extrabold text-transparent bg-gradient-to-r from-red-700 via-red-500 to-rose-400 bg-clip-text drop-shadow-[0_0_6px_rgba(255,110,110,0.45)]">
           法式菠蘿麵包
         </h1>
         <p class="text-sm mt-2 italic tracking-wide leading-relaxed text-white/80 emphasis-text">
-          暱稱｜雪球・菠蘿・自取
+          暱稱｜菠蘿・麵包・自取
         </p>
         <p class="text-white/70 text-sm mt-4 tracking-wide">
           ◇ 電波系　★ 賭博狂魔　○ 薛丁格的麵包
@@ -1018,7 +2686,7 @@ setInterval(createBread, 2000);
           —— 歡迎來到菠蘿麵包星 ——
         </p>
 
-       <div class="absolute -bottom-8 -right-8 z-30">
+       <div class="absolute -bottom-8 -right-8 lg:right-0 z-30">
     <img src="inori.GIF"
          alt="角色"
          class="w-36 h-auto drop-shadow-xl floating pointer-events-none">
@@ -1029,98 +2697,84 @@ setInterval(createBread, 2000);
   
 <!-- 小工具列（只在手機版顯示） -->
 <div class="flex items-center justify-center gap-4 mb-4 md:hidden">
-  <span class="text-white/70 text-sm">一些小工具：</span>
-  <button id="tool-calendar-btn" class="flex items-center gap-1 px-3 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white/90 font-medium shadow transition">
-    <span class="text-xl">📅</span> <span class="text-xs md:text-base">行事曆</span>
-  </button>
+  <span class="text-white/70 text-sm">百寶屋：</span>
   <button id="tool-fortune-btn" class="flex items-center gap-1 px-3 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white/90 font-medium shadow transition">
-    <span class="text-xl">🎁</span> <span class="text-xs md:text-base">百寶箱</span>
+    <span class="text-xl">🎁</span> <span class="text-xs md:text-base">今日籤詩</span>
+  </button>
+  <button id="tool-number-btn" class="flex items-center gap-1 px-3 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white/90 font-medium shadow transition">
+    <span class="text-xl">🎲</span> <span class="text-xs md:text-base">命運數字</span>
   </button>
 </div>
   
-  <div class="pl-4 md:pl-0 md:-ml-4">
-    <h2 class="text-fuchsia-400 font-bold text-base mb-1">關鍵字/個版</h2>
-    <p>
-      日常、遊戲、賭周邊日常<br>
-      個版偏向日常、碎碎念，屬於潛水型，但常浮上來的情況也有<br>
-      歡迎大家跟我互動！<br>
-      註：一言不合就開賭的菠蘿<br>
-      <br>
-      偶爾會開一點閒魚、淘寶、微店代購湊集運公斤數
-    </p>
+  <!-- 📑 快速瀏覽（僅手機版顯示；桌機版改用右上角固定面板） -->
+  <div id="quick-toc-wrap" class="pl-0 hidden -mt-3 mb-6 text-left">
+    <h2 class="toc-heading text-[11px] font-bold tracking-[0.28em] uppercase mb-4 text-center" style="color: #BB9955;">Contents</h2>
+    <nav id="quick-toc" class="flex flex-row flex-wrap items-center gap-2">
+          <button class="toc-link px-3 py-1.5 rounded-full text-xs text-white/80 bg-white/5 ring-1 ring-white/15 hover:bg-white/15 hover:text-white hover:ring-white/50 hover:shadow-[0_0_12px_rgba(255,255,255,0.35)] transition-all duration-300" data-target="about-me">關於我 ｜ 菠蘿麵包</button>
+          <button class="toc-link px-3 py-1.5 rounded-full text-xs text-white/80 bg-white/5 ring-1 ring-white/15 hover:bg-white/15 hover:text-white hover:ring-white/50 hover:shadow-[0_0_12px_rgba(255,255,255,0.35)] transition-all duration-300" data-target="fandom-card">麵包的坑單</button>
+          <button class="toc-link px-3 py-1.5 rounded-full text-xs text-white/80 bg-white/5 ring-1 ring-white/15 hover:bg-white/15 hover:text-white hover:ring-white/50 hover:shadow-[0_0_12px_rgba(255,255,255,0.35)] transition-all duration-300" data-target="merch-photos">周邊照片集</button>
+    </nav>
   </div>
-  <div class="pl-4 md:pl-0 md:-ml-4">
-    <h2 class="text-fuchsia-400 font-bold text-base mb-1">喜好/習慣</h2>
-    <ul class="pl-7 list-disc list-outside space-y-1">
-      <li>重度拉麵愛好者，出門必吃拉麵</li>
-      <li>一言不合就出國，然後又想回家（矛盾）</li>
-      <li>熬夜兩天不睡覺（救命）</li>
-    </ul>
-  </div>
+  
 </div>
 
 
-
-<div class="nebula-soft-card mt-6 md:mt-10 text-white/80 text-sm leading-relaxed space-y-3">
-  <img src="star_sparkle.png" class="corner-star tl" alt="星星角落左上">
-  <img src="star_sparkle.png" class="corner-star br" alt="星星角落右下">
+<div id="about-me" class="plain-about tab-group mt-6 md:mt-10 text-white/80 text-sm leading-relaxed space-y-3">
   <div class="space-x-2 text-xs">
-   <h2 class="text-xl font-extrabold text-rose-200 mb-4 tracking-wide text-center md:text-left main-title">
+   <h2 class="text-xl font-extrabold mb-4 tracking-wide text-center main-title" style="color: #E8C87A; text-shadow: 0 0 10px rgba(232, 200, 122, 0.35);">
   ✨ 關於我 ｜ 菠蘿麵包
 </h2>
-     <div class="mb-4 md:flex md:flex-row md:items-center md:space-x-2">
-       <div class="grid grid-cols-2 gap-2 w-full md:flex md:flex-row md:w-auto">
-         <button class="tab-btn text-xs text-white/70 px-3 py-1 rounded-full hover:ring-1 hover:ring-white/30 transition md:whitespace-nowrap" data-tab="intro">自我介紹</button>
-         <button class="tab-btn text-xs text-white px-3 py-1 rounded-full md:whitespace-nowrap" data-tab="redflag">關於雷點</button>
-       </div>
-       <div class="grid grid-cols-3 gap-2 mt-2 w-full md:flex md:flex-row md:w-auto md:mt-0">
-         <button class="tab-btn text-xs text-white px-3 py-1 rounded-full md:whitespace-nowrap" data-tab="fandom">坑單</button>
-         <button class="tab-btn text-xs text-white px-3 py-1 rounded-full md:whitespace-nowrap" data-tab="pairing">推角＆CP</button>
-         <button class="tab-btn text-xs text-white px-3 py-1 rounded-full md:whitespace-nowrap" data-tab="social">社群帳號</button>
-       </div>
+     <div class="tab-row-wrap mb-4 md:flex md:flex-row md:items-center md:justify-center md:space-x-2">
+      <div class="grid grid-cols-3 gap-2 w-full md:flex md:flex-row md:w-auto">
+        <button class="tab-btn text-xs text-white/70 px-3 py-1 rounded-full hover:ring-1 hover:ring-white/30 transition md:whitespace-nowrap" data-tab="intro">自我介紹</button>
+        <button class="tab-btn text-xs text-white px-3 py-1 rounded-full md:whitespace-nowrap" data-tab="redflag">關於雷點</button>
+        <button class="tab-btn text-xs text-white px-3 py-1 rounded-full md:whitespace-nowrap" data-tab="social">社群帳號</button>
+      </div>
      </div>
   </div>
 <div class="tab-content mt-4" data-tab="intro">
 
+  <div class="intro-card">
+    <h3 class="intro-title">暱稱</h3>
+    <ul class="intro-list">
+      <li>可以叫我麵包 / 菠蘿</li>
+      <li>也可以自取，只要讓我知道在叫我就行</li>
+    </ul>
+  </div>
 
- <h3 class="nebula-subtitle nebula-subtitle--fuchsia">暱稱</h3>
-  <p class="mb-4 leading-relaxed text-white/80">
-    可以叫我麵包 / 菠蘿 / 雪球，只要讓我知道在叫我就行。<br>
-    現為在逃社畜，出沒時間不一定，夜行性麵包，白天睡覺晚上出沒。
-  </p>
-  <hr class="border-t border-white/20 my-4">
+  <div class="intro-card">
+    <h3 class="intro-title intro-title--inline intro-title--full">
+      <span>關鍵字/個版</span>
+      <span class="intro-title-sep">-</span>
+      <span class="intro-title-text">日常、遊戲、周邊分享</span>
+    </h3>
+    <ul class="intro-list">
+      <li>個版偏向日常、碎碎念，屬於潛水型，但常浮上來的情況也有</li>
+      <li>會盡量回覆，歡迎大家跟我互動！</li>
+    </ul>
+  </div>
 
-<h3 class="nebula-subtitle nebula-subtitle--pink">性格</h3>
-  <p class="mb-4 leading-relaxed text-white/80">
-    平常話不多，但如果遇到有相同興趣的人話就會變得比較多話<br>
-    會吐槽自己，是個怪人（欸）
-  </p>
+  <div class="intro-card">
+    <h3 class="intro-title">性格</h3>
+    <ul class="intro-list">
+      <li>平常話不多，但如果遇到有相同興趣的人話就會變得比較多話</li>
+      <li>會吐槽自己，是個怪人（欸）</li>
+    </ul>
+  </div>
 
-  <hr class="border-t border-white/20 my-4">
-<h3 class="nebula-subtitle nebula-subtitle--indigo">活動範圍</h3>
-  <p class="mb-4 leading-relaxed text-white/80">
-    座標台灣北部，時常跑場次（CWT、FF、PF 等）<br>
-    場次通常是有人約才出門，最近因為身體狀況比較少跑場次了
-  </p>
+  <div class="intro-card">
+    <h3 class="intro-title">活動時間、範圍</h3>
+    <ul class="intro-list">
+      <li>現為在逃社畜，出沒時間不一定</li>
+      <li>作息不固定，近期的作息比較正常</li>
+      <li>座標台灣北部，時常跑場次（CWT、FF、PF 等）</li>
+      <li>場次通常是有人約才出門，最近因為身體狀況比較少跑場次了</li>
+    </ul>
+  </div>
 
-  <hr class="border-t border-white/20 my-4">
-<h3 class="nebula-subtitle nebula-subtitle--fuchsia">個人風格</h3>
-  <p class="leading-relaxed text-white/80">
-    我的思考方式有點奇怪，所以常常會跳話題，有點電波系這樣（？）<br>
-    但自認很好聊天（大概）
-  </p>
-
-  <hr class="border-t border-white/20 my-4">
-<h3 class="nebula-subtitle nebula-subtitle--pink">愛買又愛賭</h3>
-  <p class="leading-relaxed text-white/80">
-    常常會在地下街或是小紅書直播間上賭盲抽<br>
-    如果去方舟相關的直播間常常可以抓到我<br>
-    閒魚是24小時住在裡面(救命)<br>
-    <br>
-    我需要有人來阻止我賭博……
-  </p>
   </div>
 <div class="tab-content mt-4" data-tab="redflag">
+  <div class="redflag-inner">
   <!-- 標題 -->
   <p class="mb-4 leading-relaxed text-white/80">
     <span class="redflag-label">可能會雷到你的地方：</span><br>
@@ -1145,205 +2799,1175 @@ setInterval(createBread, 2000);
   <p class="mb-4 leading-relaxed text-white/80">
     <span class="redflag-label">私訊方面：</span><span class="text-white/80">不太擅長和不熟的人私訊聊天，但如果熟了會比較開放(但回覆速度依舊不穩定)</span>
   </p>
+  </div>
 </div>
+<div class="tab-content mt-4 hidden" data-tab="social">
+  <h2 class="nebula-subtitle">可以到下面的社群找我</h2>
+
+  <div class="mt-3">
+    <a href="https://www.facebook.com/share/18BsNi6K1v/?mibextid=wwXIfr"
+       class="social-card social-card--fb" target="_blank" rel="noopener noreferrer">
+      <span class="social-icon" aria-hidden="true">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" style="width:1.25rem;height:1.25rem;color:#60a5fa;">
+          <path d="M22 12.06C22 6.5 17.52 2 12 2S2 6.5 2 12.06c0 5.02 3.66 9.18 8.44 9.94v-7.03H7.9v-2.91h2.54V9.85c0-2.52 1.5-3.91 3.77-3.91 1.1 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.78-1.63 1.57v1.89h2.78l-.45 2.91h-2.33V22c4.78-.76 8.44-4.92 8.44-9.94Z"/>
+        </svg>
+      </span>
+      <span class="min-w-0">
+        <span class="social-name block">Facebook</span>
+        <span class="social-meta block">法式菠蘿麵包</span>
+      </span>
+      <span class="social-arrow" aria-hidden="true">→</span>
+    </a>
+
+    <a href="https://www.plurk.com/snow_mizuki"
+       class="social-card social-card--plurk" target="_blank" rel="noopener noreferrer">
+      <span class="social-icon" aria-hidden="true">
+        <img src="PLURK.png" alt="" style="width:1.5rem;height:1.5rem;object-fit:contain;">
+      </span>
+      <span class="min-w-0">
+        <span class="social-name block">Plurk</span>
+        <span class="social-meta block">@snow_mizuki</span>
+      </span>
+      <span class="social-arrow" aria-hidden="true">→</span>
+    </a>
+
+    <div class="social-card social-card--dc">
+      <span class="social-icon" aria-hidden="true">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" style="width:1.3rem;height:1.3rem;color:#a78bfa;">
+          <path d="M20.3 4.6A19.8 19.8 0 0 0 15.6 3l-.5 1a18 18 0 0 0-6.2 0l-.5-1a19.7 19.7 0 0 0-4.7 1.6C.6 9.7-.3 14.2.2 18.6A19.9 19.9 0 0 0 6.2 21.5l1.2-1.6c-.7-.2-1.3-.5-1.9-.9l.5-.4a14.2 14.2 0 0 0 12.1 0l.5.4c-.6.4-1.2.7-1.9.9l1.2 1.6a19.9 19.9 0 0 0 6-2.9c.6-5.1-.8-9.5-3.6-14ZM8.1 15.9c-1.2 0-2.1-1.1-2.1-2.4s.9-2.4 2.1-2.4 2.2 1.1 2.1 2.4c0 1.3-.9 2.4-2.1 2.4Zm7.8 0c-1.2 0-2.1-1.1-2.1-2.4s.9-2.4 2.1-2.4 2.2 1.1 2.1 2.4c0 1.3-.9 2.4-2.1 2.4Z"/>
+        </svg>
+      </span>
+      <span class="min-w-0">
+        <span class="social-name block">Discord</span>
+        <span class="social-meta block">工作比較常用到，之後有需要會開放加友或伺服器</span>
+      </span>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- 🍞 【麵包的坑單】卡片 -->
+<div id="fandom-card" class="nebula-soft-card nebula-soft-card--clear tab-group mt-6 md:mt-10 text-white/80 text-sm leading-relaxed space-y-3">
+  <img src="star_sparkle.png" class="corner-star tl" alt="星星角落左上">
+  <img src="star_sparkle.png" class="corner-star br" alt="星星角落右下">
+  <div class="space-x-2 text-xs">
+    <h2 class="text-2xl font-extrabold mb-4 tracking-wide text-center main-title" style="color: #E8C87A; text-shadow: 0 0 10px rgba(232, 200, 122, 0.35);">
+      ✨ 麵包的坑單
+    </h2>
+    <div class="tab-row-wrap mb-4 md:flex md:flex-row md:items-center md:justify-center md:space-x-2">
+      <div class="grid grid-cols-2 gap-2 w-full md:flex md:flex-row md:w-auto">
+        <button class="tab-btn text-xs text-white px-3 py-1 rounded-full md:whitespace-nowrap" data-tab="fandom">坑單</button>
+        <button class="tab-btn text-xs text-white px-3 py-1 rounded-full md:whitespace-nowrap" data-tab="pairing">推角＆CP</button>
+        <button class="tab-btn text-xs text-white px-3 py-1 rounded-full md:whitespace-nowrap" data-tab="voice-anime">聲優、歌手、P主</button>
+        <button class="tab-btn text-xs text-white px-3 py-1 rounded-full md:whitespace-nowrap" data-tab="game-id">遊戲ID</button>
+      </div>
+    </div>
+  </div>
+
   <div class="tab-content mt-4" data-tab="fandom">
   <div class="max-w-4xl mx-auto">
-  <div class="mb-1">
-    <h4 class="nebula-subtitle fandom-title-primary">目前主坑（2026/04/21 更新）</h4>
-    <ul class="fandom-main-list list-disc list-inside text-white/80 leading-relaxed space-y-1 text-sm">
+
+  <!-- ── Tier 1：目前主坑 ── -->
+  <section class="tier tier--gold">
+    <div class="tier-head">
+      <span class="tier-label">目前主坑</span>
+    </div>
+    <ul class="tier-list">
       <li>
-        <span class="fandom-tag bg-purple-800/30 text-purple-100 text-sm mr-2 border border-purple-600/40 whitespace-nowrap">明日方舟</span>：陸服開服玩家，但退遊戲有點久，現以劇情為主。
+        <span class="tier-tag">明日方舟</span>
+        <span>陸服開服玩家，但退遊戲有點久，現以劇情為主</span>
       </li>
       <li>
-        <span class="fandom-tag bg-purple-800/30 text-purple-100 text-sm mr-2 border border-purple-600/40 whitespace-nowrap">star savior</span>：因為CS聯動而去玩的，亞服玩家，不知道什麼時候會退坑（X）；師傅滿命
+        <span class="tier-tag">藍色星原</span>
+        <span class="tier-desc-line">劇情只挑有興趣的看，遊戲內容很對味口<br>喜歡菜雞、菇嚕嚕、雷雷雲、絨絨雲、樂樂蛙、馱馱龍，奇波們超可愛我全都要</span>
+      </li>
+      <li>
+        <span class="tier-tag">白銀之城</span>
+        <span class="tier-desc-line">很喜歡劇情跟美術，認真解謎中</span>
+      </li>
+      <li>
+        <span class="tier-tag">star savior</span>
+        <span>因為CS聯動而去玩的，亞服玩家；師傅、教授滿命</span>
+      </li>
+      <li>
+        <span class="tier-tag">公主連結</span>
+        <span>總之不知道為什麼回坑了，還變成重課玩家，誰來救救我</span>
       </li>
     </ul>
-  </div>
+  </section>
 
-  <hr class="fandom-divider border-t border-white/30" />
+  <!-- ── Tier 2：接觸過 ── -->
+  <section class="tier tier--white">
+    <div class="tier-head">
+      <span class="tier-label">接觸過</span>
+    </div>
+    <ul class="tier-grid">
+      <li><span class="tier-tag">魔法少女的魔女裁判</span></li>
+      <li><span class="tier-tag">闇影詩章(1、2)</span></li>
+      <li><span class="tier-tag">口袋可可雙子物語</span></li>
+      <li><span class="tier-tag">重返未來1999</span></li>
+      <li><span class="tier-tag">明日方舟：終末地</span></li>
+      <li><span class="tier-tag">崩壞：星穹鐵道</span></li>
+      <li><span class="tier-tag">ARCAEA</span></li>
+      <li><span class="tier-tag">バンドリ!</span></li>
+      <li><span class="tier-tag">プロセカ</span></li>
+      <li><span class="tier-tag">FGO</span></li>
+      <li><span class="tier-tag">崩壞3</span></li>
+      <li><span class="tier-tag">原神</span></li>
+    </ul>
+  </section>
 
-  <div class="mb-8">
-    <h4 class="nebula-subtitle">有坑過&微量</h4>
-    <ul class="fandom-lite-list list-disc list-inside text-white/80 leading-relaxed space-y-1 text-sm">
-      <li>
-        <span class="fandom-tag bg-purple-800/30 text-purple-100 text-sm mr-2 border border-purple-600/40 whitespace-nowrap">魔法少女的魔女裁判</span>
-      </li>
-      <li>
-        <span class="fandom-tag bg-purple-800/30 text-purple-100 text-sm mr-2 border border-purple-600/40 whitespace-nowrap">口袋可可雙子物語</span>
-      </li>
-      <li>
-        <span class="fandom-tag bg-purple-800/30 text-purple-100 text-sm mr-2 border border-purple-600/40 whitespace-nowrap">FGO</span>
-      </li>
-      <li>
-        <span class="fandom-tag bg-purple-800/30 text-purple-100 text-sm mr-2 border border-purple-600/40 whitespace-nowrap">崩壞：星穹鐵道</span>
-      </li>
-      <li>
-        <span class="fandom-tag bg-purple-800/30 text-purple-100 text-sm mr-2 border border-purple-600/40 whitespace-nowrap">プロセカ</span>
-      </li>
-      <li>
-        <span class="fandom-tag bg-purple-800/30 text-purple-100 text-sm mr-2 border border-purple-600/40 whitespace-nowrap">ARCAEA</span>
-      </li>
-      <li>
-        <span class="fandom-tag bg-purple-800/30 text-purple-100 text-sm mr-2 border border-purple-600/40 whitespace-nowrap">闇影詩章(1、2)</span>
-      </li>
-      <li>
-        <span class="fandom-tag bg-purple-800/30 text-purple-100 text-sm mr-2 border border-purple-600/40 whitespace-nowrap">明日方舟：終末地</span>
-      </li>
-      <li>
-        <span class="fandom-tag bg-purple-800/30 text-purple-100 text-sm mr-2 border border-purple-600/40 whitespace-nowrap">原神</span>
-      </li>
-      <li>
-        <span class="fandom-tag bg-purple-800/30 text-purple-100 text-sm mr-2 border border-purple-600/40 whitespace-nowrap">崩壞3</span>
-      </li>
-      <li>
-        <span class="fandom-tag bg-purple-800/30 text-purple-100 text-sm mr-2 border border-purple-600/40 whitespace-nowrap">重返未來1999</span>
-      </li>
-      <li>
-        <span class="fandom-tag bg-purple-800/30 text-purple-100 text-sm mr-2 border border-purple-600/40 whitespace-nowrap">バンドリ!</span>
-     </ul>
-     <p class="fandom-note">以上是我最有印象的坑，玩過的遊戲很雜，有很多我沒放上去的。</p>
-  </div>
+  <p class="tier-note">以上是我最有印象的坑，玩過的遊戲很雜，有很多我沒放上去的。</p>
 
   </div> 
 </div>
 <div class="tab-content mt-4 hidden" data-tab="pairing">
-  
-  <!-- 最近版上常嚎的 -->
-  <div class="mb-6">
-      <h4 class="nebula-subtitle">最近版上常嚎的</h4>
-    <div class="text-white/85 leading-relaxed text-sm">
-      <h5 class="mb-2"><span class="inline-block bg-purple-800/30 text-purple-100 px-2 py-1 rounded text-sm font-semibold border border-purple-600/40 whitespace-nowrap">明日方舟</span></h5>
-      <p>【主推】德克薩斯</p>
-      <p>【副推】拉普蘭德</p>
-      <p>【好感】莫斯提馬、易</p>
-      <br>
-      基本上是主推 >>> 副推 > 好感 這樣
+  <div class="max-w-4xl mx-auto">
+
+  <!-- ── Tier 1：目前主坑的推角 ── -->
+  <section class="tier tier--gold">
+    <div class="tier-head">
+      <span class="tier-label">目前主坑的推角</span>
+      <span class="tier-head-note">底線為主推，其餘為副推</span>
     </div>
-  </div>
-  
-  <hr class="border-t border-white/30 my-6" />
-  
-  <!-- 其它有坑過的 -->
-  <div class="mb-6">
-      <h4 class="nebula-subtitle">其它有坑過的</h4>
-    <ul class="list-disc list-inside text-white/80 leading-relaxed space-y-1 text-sm">
-      <li><span class="inline-block bg-purple-800/30 text-purple-100 px-2 py-1 rounded text-sm font-semibold mr-2 border border-purple-600/40 whitespace-nowrap">starsavior</span>：(主推)希爾德、塔妮婭；(副推)夏爾</li>
-      <li><span class="inline-block bg-purple-800/30 text-purple-100 px-2 py-1 rounded text-sm font-semibold mr-2 border border-purple-600/40 whitespace-nowrap">魔法少女的魔女裁判</span>：(主推) 黑部ナノカ；(副推)橘シェリー</li>
-      <li><span class="inline-block bg-purple-800/30 text-purple-100 px-2 py-1 rounded text-sm font-semibold mr-2 border border-purple-600/40 whitespace-nowrap">バンドリ</span>：(主推) 三角初華、青葉モカ</li>
-      <li><span class="inline-block bg-purple-800/30 text-purple-100 px-2 py-1 rounded text-sm font-semibold mr-2 border border-purple-600/40 whitespace-nowrap">FGO</span>：(主推) 尼祿；(副推) 阿爾托莉亞、貝德維爾</li>
-      <li><span class="inline-block bg-purple-800/30 text-purple-100 px-2 py-1 rounded text-sm font-semibold mr-2 border border-purple-600/40 whitespace-nowrap">崩鐵</span>：刻律德菈、丹恆</li>
-      <li><span class="inline-block bg-purple-800/30 text-purple-100 px-2 py-1 rounded text-sm font-semibold mr-2 border border-purple-600/40 whitespace-nowrap">プロセカ</span>：(主推) 日野森志步；(副推) 東雲繪名</li>
-      <li><span class="inline-block bg-purple-800/30 text-purple-100 px-2 py-1 rounded text-sm font-semibold mr-2 border border-purple-600/40 whitespace-nowrap">原神</span>：溫迪、楓原萬葉</li>
-      <li><span class="inline-block bg-purple-800/30 text-purple-100 px-2 py-1 rounded text-sm font-semibold mr-2 border border-purple-600/40 whitespace-nowrap">重返未來1999</span>：維爾汀、槲寄生、紅弩箭、37</li>
-      <li><span class="inline-block bg-purple-800/30 text-purple-100 px-2 py-1 rounded text-sm font-semibold mr-2 border border-purple-600/40 whitespace-nowrap">鳴潮</span>：嘉貝莉娜</li>
+    <ul class="tier-list tier-list--field">
+      <li>
+        <span class="tier-field">明日方舟</span>
+        <span class="tier-main">德克薩斯</span>
+      </li>
+      <li class="tier-item--stack">
+        <span class="tier-field">藍色星原</span>
+        <span class="tier-stack">
+          <span><span class="tier-main">紅寶石</span><span class="tier-slash">、</span><span class="tier-main">源千代</span></span>
+        </span>
+      </li>
+      <li class="tier-item--stack">
+        <span class="tier-field">白銀之城</span>
+        <span class="tier-stack">
+          <span><span class="tier-main">汀思黎</span><span class="tier-slash"> / </span><span class="tier-sub">厄什栗</span></span>
+          <span class="tier-note-line">絆生還在觀望，如果過完劇情喜歡應該會變主推</span>
+        </span>
+      </li>
+      <li>
+        <span class="tier-field">starsavior</span>
+        <span><span class="tier-main">M教授</span><span class="tier-slash"> / </span><span class="tier-sub">希爾德、夏爾、塔妮婭、瑟萊絲</span></span>
+      </li>
+      <li>
+        <span class="tier-field">公主連結</span>
+        <span class="tier-main">格蕾斯</span>
+      </li>
     </ul>
-  </div>
-  
-  <hr class="border-t border-white/30 my-6" />
-  <!-- CP區塊 -->
-  <div class="mb-6">
-    <h3 class="nebula-subtitle">CP(基本雜食，以下列出的是比較愛吃的)</h3>
-    <ul class="list-disc list-inside text-white/80 leading-relaxed space-y-1 mb-4">
-      <li><span class="inline-block bg-purple-800/30 text-purple-100 px-2 py-1 rounded text-sm font-semibold mr-2 border border-purple-600/40 whitespace-nowrap">明日方舟</span>：最喜歡雙狼(左右不分)；其次快遞組、雙天使</li>
+  </section>
+
+  <!-- ── Tier 2：有坑過的 ── -->
+  <section class="tier tier--white">
+    <div class="tier-head">
+      <span class="tier-label">有坑過的</span>
+    </div>
+    <ul class="tier-list tier-list--field">
+      <li>
+        <span class="tier-field">魔法少女的魔女裁判</span>
+        <span class="tier-main">黑部ナノカ</span>
+      </li>
+      <li>
+        <span class="tier-field">バンドリ</span>
+        <span><span class="tier-main">三角初華</span><span class="tier-slash"> / </span><span class="tier-sub">青葉モカ</span></span>
+      </li>
+      <li>
+        <span class="tier-field">FGO</span>
+        <span><span class="tier-main">尼祿</span><span class="tier-slash"> / </span><span class="tier-sub">阿爾托莉亞、貝德維爾</span></span>
+      </li>
+      <li>
+        <span class="tier-field">崩鐵</span>
+        <span class="tier-main">刻律德菈</span>
+      </li>
+      <li>
+        <span class="tier-field">プロセカ</span>
+        <span class="tier-main">日野森志步</span>
+      </li>
+      <li>
+        <span class="tier-field">原神</span>
+        <span><span class="tier-main">溫迪</span><span class="tier-slash"> / </span><span class="tier-sub">楓原萬葉</span></span>
+      </li>
+      <li>
+        <span class="tier-field">重返未來1999</span>
+        <span><span class="tier-main">遠旅</span><span class="tier-slash"> / </span><span class="tier-sub">37</span></span>
+      </li>
+      <li>
+        <span class="tier-field">鳴潮</span>
+        <span class="tier-main">嘉貝莉娜</span>
+      </li>
     </ul>
-    <p class="text-red-400 leading-relaxed font-medium">
-      乙女向作品不吃任何腐向配對。
-    </p>
+  </section>
+
+  <!-- ── Tier 3：關於CP ── -->
+  <section class="tier tier--pink">
+    <div class="tier-head">
+      <span class="tier-label">關於CP</span>
+    </div>
+    <ul class="tier-list tier-list--field">
+      <li>
+        <span class="tier-field">明日方舟</span>
+        <span style="display:flex;flex-direction:column;gap:.15rem;">
+          <span class="tier-main">主吃：雙狼（左右不分）</span>
+          <span style="color: rgba(255, 255, 255, 0.85);">不吃：德萊（德米特里×伺夜）</span>
+        </span>
+      </li>
+    </ul>
+  </section>
+
   </div>
-</div>
-<!-- 卡片4：社群帳號 -->
-<div class="tab-content mt-4 hidden" data-tab="social">
-  <h2 class="nebula-subtitle">可以到下面的社群找我</h2>
-  <p class="text-sm leading-relaxed space-y-1">
-    <a href="https://www.facebook.com/share/18BsNi6K1v/?mibextid=wwXIfr" class="block text-blue-400 underline" target="_blank">
-  Facebook：法式菠蘿麵包
-    </a>
-    <a href="https://www.plurk.com/snow_mizuki" class="block text-pink-400 underline" target="_blank">
-      Plurk：@snow_mizuki
-    </a>
-    <img src="PLURK.png" alt="Plurk Logo" style="width:96px; margin-top:4px; display: block; margin-bottom: 8px;" class="align-middle">
-    <br>
-    <p class="text-white/80 text-sm">也有DC，工作比較常用到，如果之後有需要會開放加友或伺服器</p>
-  </p>
-</div>
 </div>
 
-<!-- 🎨 【近期摸魚】獨立展示卡 -->
-<section class="mt-20 mb-16">
-  <div class="max-w-2xl mx-auto px-6">
-    <div class="bg-white/5 backdrop-blur-lg p-6 rounded-2xl shadow-xl shadow-[0_0_32px_#ffffff80] ring-4 ring-white/40 text-white text-center border-4 border-white relative overflow-visible">
-      <h3 class="text-xl font-bold text-white mb-4 main-title">【近期摸魚】</h3>
-      <div class="relative overflow-hidden rounded-xl">
-        <img src="myart.png" alt="近期摸魚" class="w-full max-w-[260px] mx-auto h-auto object-contain rounded-xl shadow-lg transition-all duration-300">
+<!-- 🎙️ 聲優、歌手、P主 -->
+<div class="tab-content mt-4 hidden" data-tab="voice-anime">
+  <div class="max-w-4xl mx-auto">
+    <section class="tier tier--gold">
+      <div class="tier-head">
+        <span class="tier-label">聲優</span>
+      </div>
+      <ul class="tier-list">
+        <li>
+          <span class="tier-tag">富田美憂</span>
+          <span class="tier-desc-line">非常喜歡她的聲音，簡直是我的女神<br>會用「とみー」或是「偷米」來稱呼她<br>玩的遊戲或是看過的作品如果有配音的角色，基本上都會推<br><br>とみー再來一次台灣吧嗚嗚嗚</span>
+        </li>
+        <li>
+          <span class="tier-tag">田所梓</span>
+          <span class="tier-desc-line">因為德克薩斯的關係變得很喜歡她<br>但是因為聲音辨識度太高，偶爾聽到其它配音的角色會呆幾秒（尤其是很有反差的角色）</span>
+        </li>
+      </ul>
+    </section>
+
+    <section class="tier tier--white">
+      <div class="tier-head">
+        <span class="tier-label">歌手</span>
+      </div>
+      <ul class="tier-list">
+        <li>
+          <span class="tier-tag">Ado</span>
+          <span class="tier-desc-line">從《うっせぇわ》開始就喜歡Ado<br>有去過【Ado THE FIRST WORLD TOUR “Wish”】台灣場演唱會，此生已經圓夢了<br><br>喜歡的歌曲：《ギラギラ》、《心という名の不可解》、《Episode X》、《シンカ》<br>尤其是《シンカ》，已經單曲循環好幾天了</span>
+        </li>
+      </ul>
+    </section>
+
+    <section class="tier tier--navy">
+      <div class="tier-head">
+        <span class="tier-label">樂團</span>
+      </div>
+      <ul class="tier-list">
+        <li>
+          <span class="tier-tag">King Gnu</span>
+          <span class="tier-desc-line">從《白日》開始喜歡這幾個大男孩，你們一定要組一輩子King Gnu啊！！<br>有去過【Asia Tour『THE GREATEST UNKNOWN』in Taipei】演唱會，人生也已經圓滿了<br><br>喜歡的歌曲：《白日》、《飛行艇》、《三文小説》、《BOY》、《逆夢》、《カメレオン》、《SPECIALZ》、《AIZO》<br>我知道很多首，但他們的歌我都好喜歡QQ</span>
+        </li>
+      </ul>
+    </section>
+
+    <section class="tier tier--ice">
+      <div class="tier-head">
+        <span class="tier-label">P主</span>
+      </div>
+      <ul class="tier-list">
+        <li>
+          <span class="tier-tag">*Luna</span>
+          <span class="tier-desc-line">從《アトラクトライト》開始喜歡米露娜，不管是音樂還是歌詞都驚為天人，非常喜歡那種清爽的感覺<br>再說一次，有*Luna的夏天太幸福了<br><br>喜歡的歌曲：《アトラクトライト》、《ディセプション》、《パーフェクト・ピース》、《流星のパルス》、《NPC》、《インテグラル》、《イグニッショ》<br>《あの夏のいつかは》系列<br>尤其是《NPC》真的很神，拜託你們都去聽！！</span>
+        </li>
+        <li class="tier-item--violet">
+          <span class="tier-tag tier-tag--violet">香椎モイミ</span>
+          <span class="tier-desc-line">香椎女神，非常高雅，我非常喜歡<br>是從《偏食》開始聽起，是近幾年才開始關注這位P主<br><br>喜歡的歌曲：《渇愛》、《エリカの憂い》、《カレンの清掃》、《オールセーブチャレンジ》、《管理欲》、《エリンジウム》</span>
+        </li>
+      </ul>
+    </section>
+  </div>
+</div>
+
+<!-- 🎮 遊戲ID -->
+<div class="tab-content mt-4 hidden" data-tab="game-id">
+  <div class="max-w-4xl mx-auto">
+    <div class="game-id-list" id="game-id-list">
+      <div class="game-id-item">
+        <button type="button" class="game-id-toggle" aria-expanded="false">
+          <span class="game-id-name">藍色星原</span>
+          <span class="game-id-server">日服</span>
+          <span class="game-id-chevron" aria-hidden="true">▾</span>
+        </button>
+        <div class="game-id-panel">
+          <div class="game-id-inner">
+            <figure class="game-id-figure">
+              <img src="azuru.png" alt="藍色星原" class="game-id-img" loading="lazy">
+              <button type="button" class="game-id-zoom" aria-label="放大圖片" title="放大圖片">⤢</button>
+            </figure>
+            <div class="game-id-meta">
+              <span class="game-id-code" data-code="349436659279">349436659279</span>
+              <button type="button" class="game-id-copy" data-copy="349436659279">複製</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="game-id-item">
+        <button type="button" class="game-id-toggle" aria-expanded="false">
+          <span class="game-id-name">白銀之城</span>
+          <span class="game-id-server">亞服</span>
+          <span class="game-id-chevron" aria-hidden="true">▾</span>
+        </button>
+        <div class="game-id-panel">
+          <div class="game-id-inner">
+            <figure class="game-id-figure">
+              <img src="haku.png" alt="白銀之城" class="game-id-img" loading="lazy">
+              <button type="button" class="game-id-zoom" aria-label="放大圖片" title="放大圖片">⤢</button>
+            </figure>
+            <div class="game-id-meta">
+              <span class="game-id-code" data-code="3600820254">3600820254</span>
+              <button type="button" class="game-id-copy" data-copy="3600820254">複製</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="game-id-item">
+        <button type="button" class="game-id-toggle" aria-expanded="false">
+          <span class="game-id-name">StarSavior</span>
+          <span class="game-id-server">國際服</span>
+          <span class="game-id-chevron" aria-hidden="true">▾</span>
+        </button>
+        <div class="game-id-panel">
+          <div class="game-id-inner">
+            <figure class="game-id-figure">
+              <img src="SSID.png" alt="StarSavior" class="game-id-img" loading="lazy">
+              <button type="button" class="game-id-zoom" aria-label="放大圖片" title="放大圖片">⤢</button>
+            </figure>
+            <div class="game-id-meta">
+              <span class="game-id-code" data-code="51700477583">51700477583</span>
+              <button type="button" class="game-id-copy" data-copy="51700477583">複製</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="game-id-item">
+        <button type="button" class="game-id-toggle" aria-expanded="false">
+          <span class="game-id-name">公主連結</span>
+          <span class="game-id-server">台版·美食殿堂服</span>
+          <span class="game-id-chevron" aria-hidden="true">▾</span>
+        </button>
+        <div class="game-id-panel">
+          <div class="game-id-inner">
+            <figure class="game-id-figure">
+              <img src="PRCID.png" alt="公主連結" class="game-id-img" loading="lazy">
+              <button type="button" class="game-id-zoom" aria-label="放大圖片" title="放大圖片">⤢</button>
+            </figure>
+            <div class="game-id-meta">
+              <span class="game-id-code" data-code="1414393377">1414393377</span>
+              <button type="button" class="game-id-copy" data-copy="1414393377">複製</button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
-</section>
+</div>
+</div>
 
 <!-- 🐰 【我家的德兔們】獨立展示卡 -->
-<section class="mt-20 mb-16">
-  <div class="max-w-2xl mx-auto px-6">
+<div class="max-w-2xl mx-auto px-6">
+  <div class="flex items-center gap-4">
+    <div class="flex-1 h-[3px] bg-gradient-to-r from-transparent via-white/80 to-white/80 rounded-full shadow-[0_0_8px_rgba(255,255,255,0.5)]"></div>
+    <div class="w-2 h-2 rotate-45 bg-white/90 rounded-sm shadow-[0_0_8px_rgba(255,255,255,0.6)]"></div>
+    <div class="flex-1 h-[3px] bg-gradient-to-r from-white/80 via-white/80 to-transparent rounded-full shadow-[0_0_8px_rgba(255,255,255,0.5)]"></div>
+  </div>
+</div>
+<section id="merch-photos" class="mt-16 mb-16">
+  <h3 class="text-xl font-bold text-white mb-6 text-center main-title">【周邊照片集】</h3>
+  <div id="rabbits" class="max-w-2xl mx-auto px-6">
     <div class="bg-white/5 backdrop-blur-lg p-6 rounded-2xl shadow-xl shadow-[0_0_32px_#FF8C0080] ring-4 ring-orange-500/40 text-white text-center border-4 border-orange-500 relative overflow-visible">
       <h3 class="text-xl font-bold text-orange-300 mb-4 main-title">【我家的德兔們】</h3>
       <div class="relative overflow-hidden rounded-xl">
-        <img src="Texas_2026_10.jpeg" alt="我家的德兔們" class="w-full max-w-md mx-auto h-auto object-contain rounded-xl shadow-lg transition-all duration-300">
+        <img src="Texas_2026_10.jpeg" alt="我家的德兔們" loading="lazy" class="w-full max-w-md mx-auto h-auto object-contain rounded-xl shadow-lg transition-all duration-300">
       </div>
     </div>
   </div>
-</section>
 
-<!-- 🤠 德克薩斯2026.06.01 生賀 獨立展示卡 -->
-<section class="mt-20 mb-16">
-  <div class="max-w-2xl mx-auto px-6">
+  <!-- 🤠 德克薩斯2026.06.01 生賀 -->
+  <div id="texas-bday" class="max-w-2xl mx-auto px-6 mt-8">
     <div class="bg-white/5 backdrop-blur-lg p-6 rounded-2xl shadow-xl shadow-[0_0_32px_#1e3a8a80] ring-4 ring-blue-900/40 text-white text-center border-4 border-blue-900 relative overflow-visible">
       <h3 class="text-xl font-bold text-blue-300 mb-4 main-title">【德克薩斯2026.06.01 生賀】</h3>
-      <div class="relative overflow-hidden rounded-xl">
-        <img id="texas-gallery-img" src="Texas_2026_01.jpeg" alt="德克薩斯2026.06.01 生賀" class="w-full max-w-md mx-auto h-auto object-contain rounded-xl shadow-lg transition-all duration-300">
+      <!-- 固定比例：換圖片時卡片高度不會跳動 -->
+      <div class="relative overflow-hidden rounded-xl mx-auto w-full max-w-md aspect-square bg-black/25">
+        <img id="texas-gallery-img" src="Texas_2026_01.jpeg" alt="德克薩斯2026.06.01 生賀" class="absolute inset-0 w-full h-full object-contain rounded-xl transition-opacity duration-300">
         <!-- 左右切換按鈕 -->
-        <button id="texas-gallery-prev" class="absolute left-2 top-1/2 -translate-y-1/2 bg-black/30 hover:bg-black/50 text-white rounded-full w-10 h-10 flex items-center justify-center z-10">&#8592;</button>
-        <button id="texas-gallery-next" class="absolute right-2 top-1/2 -translate-y-1/2 bg-black/30 hover:bg-black/50 text-white rounded-full w-10 h-10 flex items-center justify-center z-10">&#8594;</button>
+        <button id="texas-gallery-prev" aria-label="上一張" class="absolute left-2 top-1/2 -translate-y-1/2 bg-black/40 hover:bg-black/65 text-white rounded-full w-9 h-9 flex items-center justify-center z-10 transition-colors duration-200">&#8592;</button>
+        <button id="texas-gallery-next" aria-label="下一張" class="absolute right-2 top-1/2 -translate-y-1/2 bg-black/40 hover:bg-black/65 text-white rounded-full w-9 h-9 flex items-center justify-center z-10 transition-colors duration-200">&#8594;</button>
       </div>
-      <div id="texas-gallery-indicators" class="flex justify-center gap-2 mt-3"></div>
+      <div id="texas-gallery-indicators" class="gallery-thumbs"></div>
     </div>
   </div>
 </section>
 
- <script>
-  const tabButtons = document.querySelectorAll(".tab-btn");
-  const tabContents = document.querySelectorAll(".tab-content");
+<div class="max-w-2xl mx-auto px-6">
+  <div class="flex items-center gap-4">
+    <div class="flex-1 h-[3px] bg-gradient-to-r from-transparent via-white/80 to-white/80 rounded-full shadow-[0_0_8px_rgba(255,255,255,0.5)]"></div>
+    <div class="w-2 h-2 rotate-45 bg-white/90 rounded-sm shadow-[0_0_8px_rgba(255,255,255,0.6)]"></div>
+    <div class="flex-1 h-[3px] bg-gradient-to-r from-white/80 via-white/80 to-transparent rounded-full shadow-[0_0_8px_rgba(255,255,255,0.5)]"></div>
+  </div>
+</div>
 
-  function activateTab(tabName) {
-    tabContents.forEach(content => {
-      content.classList.toggle("hidden", content.dataset.tab !== tabName);
-    });
+ <script>
+  // 每個 .tab-group 各自管理自己的分頁（關於我 / 麵包的坑單 互不影響）
+  document.querySelectorAll(".tab-group").forEach(group => {
+    const tabButtons = group.querySelectorAll(".tab-btn");
+    const tabContents = group.querySelectorAll(":scope .tab-content");
+
+    function activateTab(tabName) {
+      tabContents.forEach(content => {
+        content.classList.toggle("hidden", content.dataset.tab !== tabName);
+      });
+
+      tabButtons.forEach(btn => {
+        const isActive = btn.dataset.tab === tabName;
+        btn.classList.toggle("active", isActive);
+
+        btn.classList.remove("ring-2", "ring-fuchsia-400", "ring-white/60", "bg-white/10", "bg-white/15", "text-white", "shadow-md", "text-white/70");
+
+        if (isActive) {
+          btn.classList.add("ring-2", "ring-white/60", "bg-white/15", "text-white", "shadow-md");
+        } else {
+          btn.classList.add("text-white/70");
+        }
+      });
+    }
 
     tabButtons.forEach(btn => {
-      const isActive = btn.dataset.tab === tabName;
-      btn.classList.toggle("active", isActive);
-
-      btn.classList.remove("ring-2", "ring-fuchsia-400", "bg-white/10", "text-white", "shadow-md", "text-white/70");
-
-      if (isActive) {
-        btn.classList.add("ring-2", "ring-fuchsia-400", "bg-white/10", "text-white", "shadow-md");
-      } else {
-        btn.classList.add("text-white/70");
-      }
+      btn.addEventListener("click", () => {
+        activateTab(btn.dataset.tab);
+      });
     });
-  }
 
-  tabButtons.forEach(btn => {
-    btn.addEventListener("click", () => {
-      const tab = btn.dataset.tab;
-      activateTab(tab);
-    });
-  });
-
-  // ✅ 預設啟用第一個 tab
+  // ✅ 預設啟用第一組的第一個 tab
   if (tabButtons.length > 0) {
     activateTab(tabButtons[0].dataset.tab);
   }
+});
+
+// 📐 桌機版：坑單卡片固定為「推角＆CP」分頁的寬度（再稍微加寬），切換分頁時卡片不會忽寬忽窄
+document.addEventListener('DOMContentLoaded', () => {
+  const card = document.getElementById('fandom-card');
+  if (!card) return;
+  const contents = [...card.querySelectorAll('.tab-content')];
+  const pairing = card.querySelector('.tab-content[data-tab="pairing"]');
+  const fandom = card.querySelector('.tab-content[data-tab="fandom"]');
+  if (!pairing) return;
+
+  function syncCardSize() {
+    if (window.innerWidth < 768) {
+      card.style.width = '';
+      card.style.maxWidth = '';
+      if (fandom) fandom.style.minHeight = '';
+      return;
+    }
+    // 不補高度：坑單內容較短時就維持自然高度，避免下方出現空白
+    if (fandom) fandom.style.minHeight = '';
+
+    const hiddenState = contents.map(c => c.classList.contains('hidden'));
+    const measurePairing = () => {
+      contents.forEach(c => c.classList.add('hidden'));
+      pairing.classList.remove('hidden');
+      // 量「卡片」本身的寬度（含內距），不是內容寬度
+      const w = Math.ceil(card.getBoundingClientRect().width);
+      contents.forEach((c, i) => c.classList.toggle('hidden', hiddenState[i]));
+      return w;
+    };
+
+    // 1. 先清掉舊的固定寬度，量出 pairing 的自然寬度
+    card.style.width = '';
+    card.style.maxWidth = '';
+    const natural = measurePairing();
+
+    // 2. 以 pairing 的寬度為基準再拉寬一點（不要太寬），但不超過可用空間
+    const EXTRA = 130;
+    const parent = card.parentElement;
+    const parentStyle = parent ? getComputedStyle(parent) : null;
+    const available = parent
+      ? parent.clientWidth
+        - parseFloat(parentStyle.paddingLeft || 0)
+        - parseFloat(parentStyle.paddingRight || 0)
+      : natural + EXTRA;
+    const targetW = Math.max(natural, Math.min(natural + EXTRA, Math.floor(available)));
+
+    card.style.maxWidth = '100%';
+    card.style.width = targetW + 'px';
+  }
+
+  syncCardSize();
+  window.addEventListener('resize', syncCardSize);
+});
+
+// 🟣 P主卡片左側色條：從香椎モイミ那一項的位置開始轉成紫色
+document.addEventListener('DOMContentLoaded', () => {
+  function syncVioletStart() {
+    document.querySelectorAll('.tier--ice').forEach(card => {
+      const violetItem = card.querySelector('.tier-item--violet');
+      if (!violetItem) return;
+      // 分頁隱藏時量到的都是 0，先跳過，等顯示後 ResizeObserver 會再觸發
+      if (!violetItem.getBoundingClientRect().height) return;
+      const cardRect = card.getBoundingClientRect();
+      const itemRect = violetItem.getBoundingClientRect();
+      // 色條是 top:1rem / bottom:1rem 的內縮版本，換算成色條自身的比例
+      const inset = 16;
+      const barTop = cardRect.top + inset;
+      const barHeight = cardRect.height - inset * 2;
+      if (barHeight <= 0) return;
+      const pct = ((itemRect.top - barTop) / barHeight) * 100;
+      card.style.setProperty('--violet-start', Math.max(0, Math.min(100, pct)).toFixed(1) + '%');
+    });
+  }
+  syncVioletStart();
+  window.addEventListener('resize', syncVioletStart);
+  // 切換分頁／圖片載入導致高度變化時，也要重新量測
+  if (window.ResizeObserver) {
+    const ro = new ResizeObserver(() => syncVioletStart());
+    document.querySelectorAll('.tier--ice').forEach(card => ro.observe(card));
+  }
+  document.querySelectorAll('#fandom-card .tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => setTimeout(syncVioletStart, 60));
+  });
+});
+
+// 🎮 遊戲ID：手風琴，一次只能開一張
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('#game-id-list .game-id-item').forEach(item => {
+    const toggle = item.querySelector('.game-id-toggle');
+    if (!toggle) return;
+    toggle.addEventListener('click', () => {
+      const willOpen = !item.classList.contains('is-open');
+      document.querySelectorAll('#game-id-list .game-id-item').forEach(other => {
+        other.classList.remove('is-open');
+        const btn = other.querySelector('.game-id-toggle');
+        if (btn) btn.setAttribute('aria-expanded', 'false');
+      });
+      if (willOpen) {
+        item.classList.add('is-open');
+        toggle.setAttribute('aria-expanded', 'true');
+      }
+    });
+  });
+
+  // 複製 ID
+  document.querySelectorAll('#game-id-list .game-id-copy').forEach(btn => {
+    btn.addEventListener('click', async (ev) => {
+      ev.stopPropagation();
+      const text = btn.dataset.copy || '';
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch (e) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+      }
+      const original = btn.textContent;
+      btn.textContent = '已複製 ✓';
+      btn.classList.add('is-copied');
+      setTimeout(() => {
+        btn.textContent = original;
+        btn.classList.remove('is-copied');
+      }, 1400);
+    });
+  });
+
+  // 🔍 放大圖片：彈出一個較大的視窗
+  const lightbox = document.createElement('div');
+  lightbox.className = 'game-id-lightbox';
+  lightbox.innerHTML = `
+    <div class="game-id-lightbox-dialog" role="dialog" aria-modal="true" aria-label="放大圖片">
+      <div class="game-id-lightbox-head">
+        <span class="game-id-lightbox-title"></span>
+        <span class="game-id-lightbox-hint">雙指縮放 · 雙擊放大</span>
+        <button type="button" class="game-id-lightbox-close" aria-label="關閉">✕</button>
+      </div>
+      <img alt="">
+    </div>`;
+  document.body.appendChild(lightbox);
+  const lightboxDialog = lightbox.querySelector('.game-id-lightbox-dialog');
+  const lightboxTitle = lightbox.querySelector('.game-id-lightbox-title');
+  const lightboxImg = lightbox.querySelector('img');
+
+  // ── 🔍 縮放狀態（手機雙指 / 雙擊、桌機滾輪）──
+  const MAX_SCALE = 6;
+  let scale = 1;
+  let tx = 0;
+  let ty = 0;
+  let didDrag = false;
+
+  function maxScaleFor() {
+    const base = lightboxImg.clientWidth || 1;
+    const natural = lightboxImg.naturalWidth || base;
+    return Math.min(MAX_SCALE, Math.max(1, natural / base));
+  }
+
+  function clampPan() {
+    const halfW = (lightboxImg.clientWidth * (scale - 1)) / 2;
+    const halfH = (lightboxImg.clientHeight * (scale - 1)) / 2;
+    tx = Math.max(-halfW, Math.min(halfW, tx));
+    ty = Math.max(-halfH, Math.min(halfH, ty));
+  }
+
+  function applyTransform(animate) {
+    if (animate) {
+      lightboxImg.classList.add('is-animating');
+      clearTimeout(applyTransform._t);
+      applyTransform._t = setTimeout(() => lightboxImg.classList.remove('is-animating'), 240);
+    }
+    lightboxImg.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+    lightboxImg.classList.toggle('is-zoomed', scale > 1.01);
+  }
+
+  function resetZoom() {
+    scale = 1;
+    tx = 0;
+    ty = 0;
+    didDrag = false;
+    lightboxImg.classList.remove('is-animating', 'is-dragging');
+    lightboxImg.style.transform = '';
+    lightboxImg.classList.remove('is-zoomed');
+  }
+
+  // 以某個畫面座標為中心縮放
+  function zoomToPoint(nextScale, px, py, animate) {
+    const rect = lightboxImg.getBoundingClientRect();
+    // rect 已含 transform，扣掉位移才是固定的版面中心
+    const cx = rect.left + rect.width / 2 - tx;
+    const cy = rect.top + rect.height / 2 - ty;
+    const mx = px - cx;
+    const my = py - cy;
+    const ratio = nextScale / scale;
+    tx = mx - (mx - tx) * ratio;
+    ty = my - (my - ty) * ratio;
+    scale = nextScale;
+    clampPan();
+    applyTransform(animate);
+  }
+
+  // 指標追蹤（雙指縮放 / 單指拖曳）
+  const pointers = new Map();
+  let pinchStart = null;
+  let lastTapAt = 0;
+  let lastTapPos = { x: 0, y: 0 };
+  let dragStart = null;
+
+  function pointerPos(ev) {
+    return { x: ev.clientX, y: ev.clientY };
+  }
+
+  function pinchMetrics() {
+    const pts = [...pointers.values()];
+    const dx = pts[0].x - pts[1].x;
+    const dy = pts[0].y - pts[1].y;
+    return {
+      dist: Math.hypot(dx, dy) || 1,
+      midX: (pts[0].x + pts[1].x) / 2,
+      midY: (pts[0].y + pts[1].y) / 2,
+    };
+  }
+
+  lightboxImg.addEventListener('pointerdown', (ev) => {
+    if (!lightbox.classList.contains('is-visible')) return;
+    pointers.set(ev.pointerId, pointerPos(ev));
+    try { lightboxImg.setPointerCapture(ev.pointerId); } catch (_) {}
+    didDrag = false;
+    if (pointers.size === 2) {
+      const m = pinchMetrics();
+      pinchStart = { dist: m.dist, scale, tx, ty, midX: m.midX, midY: m.midY };
+      dragStart = null;
+      lightboxImg.classList.remove('is-animating');
+    } else if (pointers.size === 1) {
+      dragStart = { x: ev.clientX, y: ev.clientY, tx, ty };
+    }
+  });
+
+  lightboxImg.addEventListener('pointermove', (ev) => {
+    if (!pointers.has(ev.pointerId)) return;
+    pointers.set(ev.pointerId, pointerPos(ev));
+
+    if (pointers.size >= 2 && pinchStart) {
+      const m = pinchMetrics();
+      const next = Math.max(1, Math.min(maxScaleFor(), pinchStart.scale * (m.dist / pinchStart.dist)));
+      const ratio = next / pinchStart.scale;
+      // 讓雙指中點下的內容保持不動（用不含 transform 的固定中心）
+      const rect = lightboxImg.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2 - tx;
+      const cy = rect.top + rect.height / 2 - ty;
+      const m0x = pinchStart.midX - cx;
+      const m0y = pinchStart.midY - cy;
+      tx = (m.midX - cx) - (m0x - pinchStart.tx) * ratio;
+      ty = (m.midY - cy) - (m0y - pinchStart.ty) * ratio;
+      scale = next;
+      clampPan();
+      applyTransform(false);
+      didDrag = true;
+      return;
+    }
+
+    if (pointers.size === 1 && dragStart && scale > 1.01) {
+      const dx = ev.clientX - dragStart.x;
+      const dy = ev.clientY - dragStart.y;
+      if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
+        didDrag = true;
+        lightboxImg.classList.add('is-dragging');
+      }
+      tx = dragStart.tx + dx;
+      ty = dragStart.ty + dy;
+      clampPan();
+      applyTransform(false);
+    }
+  });
+
+  function endPointer(ev) {
+    if (!pointers.has(ev.pointerId)) return;
+    const pos = pointerPos(ev);
+    pointers.delete(ev.pointerId);
+    if (pointers.size < 2) pinchStart = null;
+    if (pointers.size === 1) {
+      const rest = [...pointers.values()][0];
+      dragStart = { x: rest.x, y: rest.y, tx, ty };
+    } else if (pointers.size === 0) {
+      dragStart = null;
+      lightboxImg.classList.remove('is-dragging');
+      // 雙擊放大 / 復原
+      if (!didDrag) {
+        const now = Date.now();
+        const near = Math.hypot(pos.x - lastTapPos.x, pos.y - lastTapPos.y) < 40;
+        if (now - lastTapAt < 320 && near) {
+          const target = scale > 1.01 ? 1 : Math.min(maxScaleFor(), 2.5);
+          zoomToPoint(target, pos.x, pos.y, true);
+          lastTapAt = 0;
+        } else {
+          lastTapAt = now;
+          lastTapPos = pos;
+        }
+      } else {
+        lastTapAt = 0;
+      }
+    }
+  }
+
+  lightboxImg.addEventListener('pointerup', endPointer);
+  lightboxImg.addEventListener('pointercancel', endPointer);
+
+  // 桌機滾輪縮放
+  lightboxImg.addEventListener('wheel', (ev) => {
+    if (!lightbox.classList.contains('is-visible')) return;
+    ev.preventDefault();
+    const factor = ev.deltaY < 0 ? 1.15 : 1 / 1.15;
+    const next = Math.max(1, Math.min(maxScaleFor(), scale * factor));
+    if (Math.abs(next - scale) < 0.001) return;
+    zoomToPoint(next, ev.clientX, ev.clientY, false);
+  }, { passive: false });
+
+  function openLightbox(src, alt) {
+    lightboxImg.src = src;
+    lightboxImg.alt = alt || '';
+    lightboxTitle.textContent = alt || '';
+    resetZoom();
+    lightbox.classList.add('is-visible');
+  }
+  function closeLightbox() {
+    lightbox.classList.remove('is-visible');
+    resetZoom();
+  }
+
+  document.querySelectorAll('#game-id-list .game-id-zoom').forEach(btn => {
+    btn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      const img = btn.closest('.game-id-figure').querySelector('img');
+      if (img) openLightbox(img.currentSrc || img.src, img.alt);
+    });
+  });
+  lightbox.querySelector('.game-id-lightbox-close').addEventListener('click', closeLightbox);
+  lightbox.addEventListener('click', (ev) => {
+    if (ev.target === lightboxImg) return;
+    if (!lightboxDialog.contains(ev.target)) closeLightbox();
+  });
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape') closeLightbox();
+  });
+});
+
+  // 📑 快速目錄：點擊平滑捲動到對應區塊
+  // 注意：本頁捲動的是 fixed 容器而非 window，故需手動計算並捲動該容器
+  const scrollRoot = (function() {
+    const el = document.querySelector('div.fixed.inset-0.overflow-y-scroll');
+    return el || document.scrollingElement || document.documentElement;
+  })();
+
+  // 📑 快速瀏覽分隔線：寬度對齊按鈕列（手機版）/ 自介卡（桌機版）
+  const tocDividers = document.querySelectorAll('.toc-divider');
+  const tocNav = document.getElementById('quick-toc');
+  const tocWrap = document.getElementById('quick-toc-wrap');
+
+  // 手機版：快速瀏覽按鈕列左緣對齊「一些小工具：」文字左緣
+  //（標題置中，所以 padding 只加在按鈕列上，避免把標題也推歪）
+  function syncTocToToolLabel() {
+    if (!tocWrap) return;
+    const target = tocNav || tocWrap;
+    // 只有在面板被隱藏、頁面內版本顯示時才做對齊
+    // ⚠️ 必須與 syncSideLayout() 用同一個判斷（isTouchDevice），
+    //    否則兩邊對「是否為手機版」的認定不一致，切換時就會算出錯的偏移。
+    if (!isTouchDevice()) {
+      target.style.paddingLeft = '';
+      target.style.removeProperty('padding-left');
+      return;
+    }
+    // 工具列（僅手機版顯示）若沒有顯示，就沒有對齊的參考物
+    const toolBtn = document.getElementById('tool-fortune-btn');
+    const toolbar = toolBtn ? toolBtn.closest('.md\\:hidden') : null;
+    if (!toolBtn || !toolbar || getComputedStyle(toolbar).display === 'none') {
+      target.style.paddingLeft = '';
+      target.style.removeProperty('padding-left');
+      return;
+    }
+    const toolLabel = toolBtn.parentElement?.querySelector('span');
+    if (!toolLabel) return;
+    const wrapRect = target.getBoundingClientRect();
+    const labelRect = toolLabel.getBoundingClientRect();
+    const offset = Math.round(labelRect.left - wrapRect.left);
+    target.style.setProperty('padding-left', offset + 'px', 'important');
+  }
+
+  function syncTocDividerWidth() {
+    tocDividers.forEach(d => {
+      // 手機版：對齊按鈕列的實際寬度
+      // ⚠️ 與 syncTocToToolLabel() 一樣改用 isTouchDevice() 判斷，
+      //    避免與 syncSideLayout() 的認定不一致。
+      if (isTouchDevice()) {
+        if (tocNav) {
+          const navW = tocNav.getBoundingClientRect().width;
+          // 按鈕列寬度 = 最後一個按鈕右緣 - 第一個按鈕左緣
+          const btns = tocNav.querySelectorAll('.toc-link');
+          if (btns.length) {
+            const first = btns[0].getBoundingClientRect();
+            const last = btns[btns.length - 1].getBoundingClientRect();
+            d.style.width = Math.round(last.right - first.left) + 'px';
+            return;
+          }
+          d.style.width = Math.round(navW) + 'px';
+          return;
+        }
+      }
+      // 其他情況：對齊自介卡
+      const ref = document.getElementById('about-me');
+      if (!ref) return;
+      const refW = ref.getBoundingClientRect().width;
+      d.style.width = Math.round(refW) + 'px';
+    });
+  }
+  // ⚠️ 對齊值一律由 syncAllLayout() 統一計算（必須在 syncSideLayout()
+  //    更新主容器 padding 之後才量測），這裡不再單獨呼叫。
+  // ⚠️ 一律走 syncAllLayout()：必須先讓 syncSideLayout() 更新主容器的
+  //    padding，再量測快速瀏覽的對齊值，否則量到的是上一次的殘留寬度
+  //    （桌面 324px ↔ 手機 30px），切換後版面就會跑掉。
+  window.addEventListener('resize', () => { syncAllLayout(); });
+  if (window.ResizeObserver) {
+    const ro = new ResizeObserver(() => { syncAllLayout(); });
+    const refEl = document.getElementById('about-me');
+    if (refEl) ro.observe(refEl);
+    if (tocNav) ro.observe(tocNav);
+    const toolBtn = document.getElementById('tool-fortune-btn');
+    if (toolBtn && toolBtn.parentElement) ro.observe(toolBtn.parentElement);
+  }
+
+  /* ============================================================
+     🖥️ 桌機版三欄自適應版面
+     左：麵包的百寶屋  中：主要內容  右：快速瀏覽
+
+     正常視窗下：左右面板寬度固定 288px，
+                 各自水平置中於「視窗邊緣 ↔ 中央內容」之間的空白區正中間，
+                 不會因為視窗縮放被往內擠；中央內容只佔中間剩餘空間。
+     面板位置：只在水平方向（left）平行移動，垂直位置（top）完全不變。
+     空間不足時：自動隱藏右側快速瀏覽，只保留左側百寶屋，
+                 快速瀏覽改用頁面內版本（功能不中斷）。
+
+     ⚠️ 裝置判斷使用「是否支援 hover」而非視窗寬度：
+        桌面瀏覽器縮放（Ctrl +/-）會讓 CSS 視窗寬度變窄，
+        若用寬度判斷會誤判成手機版而讓頁面內快速瀏覽跑出來。
+        hover 能力不受縮放影響，可正確區分真手機與縮放的桌面。
+     ============================================================ */
+  const sideFortune = document.getElementById('desktop-fortune-panel');
+  const sideToc = document.getElementById('desktop-quick-toc');
+  const mainScroller = document.querySelector('div.fixed.inset-0.overflow-y-scroll');
+
+  // 面板水平滑動動畫（只動 left，不動 top）
+  [sideFortune, sideToc].forEach(p => {
+    if (p) p.style.transition = 'left 0.35s cubic-bezier(0.4,0,0.2,1), right 0.35s cubic-bezier(0.4,0,0.2,1)';
+  });
+
+  // 是否為「真正的行動裝置」（桌面縮放不會變成 true）
+  // 用 pointer:coarse + hover:none 判斷觸控裝置；
+  // 桌面瀏覽器縮放只會改變 CSS 視窗寬度，不會影響這些媒體特性。
+  // ⚠️ 定義在此處，讓下方的 syncTocToToolLabel() / syncTocDividerWidth()
+  //    也能安全使用（判斷「是否手機版」的依據必須全站一致）。
+  const isTouchDevice = () => window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+
+  function syncSideLayout() {
+    if (!sideFortune || !sideToc || !mainScroller) return;
+    const vw = mainScroller.clientWidth || document.documentElement.clientWidth || window.innerWidth;
+
+    const PAD = 16;             // 面板與視窗邊緣／中央內容的最小距離
+    const GAP = 20;             // 面板與中央內容的最小間距
+    const PANEL_W = 288;        // 面板固定寬度（w-72），不隨視窗縮放
+    const MAIN_MAX = 704;       // 中央內容理想最大寬度（44rem）
+    const MAIN_MIN = 420;       // 中央內容最小可接受寬度
+
+    // ── 手機版：兩側面板隱藏，改用頁面內快速瀏覽 ──
+    // 以 hover 能力判斷，避免桌面縮放誤觸
+    if (isTouchDevice()) {
+      document.body.classList.add('is-touch-device');
+      sideFortune.style.display = 'none';
+      sideToc.style.display = 'none';
+      mainScroller.style.removeProperty('--main-max-w');
+      // ⚠️ 必須清掉桌面板的殘留 padding，否則手機版主內容會被推偏，
+      //    且量測快速瀏覽對齊時會量到桌面版的 324px 而跑掉。
+      mainScroller.style.removeProperty('--zone-left');
+      mainScroller.style.removeProperty('--zone-right');
+      if (tocWrap) tocWrap.classList.remove('hidden');
+      return;
+    }
+    document.body.classList.remove('is-touch-device');
+
+    // ── 桌面版：左右面板對稱處理 ──
+    // 空間足夠時兩側都顯示；空間不足時兩側一起收起，
+    // 絕不改用頁面內版本（避免縮放時跑出重複的按鈕與分隔線）。
+    const PANEL_BLOCK = PAD + PANEL_W + GAP;   // 一側面板佔用的空間（含間距）
+    const MIN_CONTENT = 240;    // 主內容最小可接受寬度
+
+    // 兩側都放得下 → 兩側都顯示；否則兩側一起收起
+    const showBoth = (vw - PANEL_BLOCK * 2) >= Math.max(MIN_CONTENT, 420);
+    const showFortune = showBoth;
+    const showToc = showBoth;
+
+    sideFortune.style.display = showFortune ? 'block' : 'none';
+    sideToc.style.display = showToc ? 'block' : 'none';
+
+    // ── 主內容最大寬度：扣除實際顯示的面板 ──
+    // 面板放在視窗兩側的空隙中，主內容在「面板之間的空間」置中。
+    const zoneLeft = showFortune ? PAD + PANEL_W + GAP : 0;
+    const zoneRight = showToc ? vw - PANEL_W - PAD - GAP : vw;
+    const zoneW = Math.max(0, zoneRight - zoneLeft);
+    const mainW = Math.max(0, Math.min(MAIN_MAX, zoneW));
+    mainScroller.style.setProperty('--main-max-w', mainW + 'px');
+
+    // 桌面版一律隱藏頁面內版本（只留右上角面板）
+    if (tocWrap) tocWrap.classList.add('hidden');
+
+    // ── 先套用主內容的 padding，再量測實際邊界 ──
+    // ⚠️ 順序不可交換：必須先設定 padding，之後量測才會得到正確的內容邊界。
+    mainScroller.style.setProperty('--zone-left', zoneLeft + 'px');
+    mainScroller.style.setProperty('--zone-right', Math.max(0, vw - zoneRight) + 'px');
+
+    // ── 量測中央內容「實際」占用的左右邊界 ──
+    // ⚠️ 不能用 zoneLeft / zoneRight 當基準：
+    //    主內容的實際寬度通常小於可用空間，而且各區塊還各有自己的
+    //    max-width（例如 .hero-card 為 32rem），所以真正的視覺邊界
+    //    必須從 DOM 量出來，否則兩側面板會置中失準。
+    let contentLeft = zoneLeft;
+    let contentRight = zoneRight;
+    let measured = false;
+    Array.prototype.forEach.call(mainScroller.children, function (el) {
+      if (el.tagName === 'SCRIPT' || el.tagName === 'META' || el.tagName === 'LINK') return;
+      const st = getComputedStyle(el);
+      if (st.position === 'absolute' || st.position === 'fixed') return;   // 裝飾元素不列入
+      if (st.display === 'none' || st.visibility === 'hidden') return;
+      const r = el.getBoundingClientRect();
+      if (r.width <= 0) return;
+      if (!measured) { contentLeft = r.left; contentRight = r.right; measured = true; }
+      else {
+        if (r.left < contentLeft) contentLeft = r.left;
+        if (r.right > contentRight) contentRight = r.right;
+      }
+    });
+
+    // ── 面板置中於「視窗邊緣 ↔ 中央內容」之間的空隙 ──
+    // 左側面板：空隙 = 0 → contentLeft
+    // 右側面板：空隙 = contentRight → vw
+    // ⚠️ 只改水平位置（left），不動垂直位置（top）
+    if (showFortune) {
+      const left = Math.round((contentLeft - PANEL_W) / 2);
+      sideFortune.style.left = Math.max(PAD, left) + 'px';
+      sideFortune.style.right = 'auto';
+      sideFortune.style.width = PANEL_W + 'px';
+    }
+
+    if (showToc) {
+      const left = Math.round(contentRight + (vw - contentRight - PANEL_W) / 2);
+      sideToc.style.left = left + 'px';
+      sideToc.style.right = 'auto';
+      sideToc.style.width = PANEL_W + 'px';
+    }
+  }
+
+  /* ============================================================
+     📐 統一版面同步
+     ⚠️ 問題根因：
+        桌面 ↔ 手機 快速切換時，syncSideLayout()（更新主容器 padding）
+        與 syncTocDividerWidth()/syncTocToToolLabel()（量測快速瀏覽對齊）
+        是兩個各自獨立的流程。量測快速瀏覽時若主容器還帶著上一次的
+        padding（桌面 324px ↔ 手機 30px），量到的偏移就是錯的，
+        切換後版面會整個跑掉，只有重新整理才會恢復正常。
+
+        解法：統一由 syncAllLayout() 依序執行——
+              1. syncSideLayout()      先更新主容器 padding / 面板位置
+              2. syncTocDividerWidth() 再量測分隔線寬度
+              3. syncTocToToolLabel()  最後量測快速瀏覽左緣對齊
+        並在「桌面 ↔ 手機」切換時，清掉另一個模式的殘留物
+        （手機彈窗、桌面 padding、隱藏狀態）。
+     ============================================================ */
+  let lastTouchMode = null;   // 記錄上一次是否為觸控模式，用來偵測切換
+
+  function syncAllLayout() {
+    // 1. 先做面板與主容器版面（會更新主容器的 padding）
+    syncSideLayout();
+
+    // 2. 再量測快速瀏覽的對齊值（此時 padding 已是最新）
+    syncTocDividerWidth();
+    syncTocToToolLabel();
+
+    // 3. 偵測桌面 ↔ 手機切換，清掉另一個模式的殘留物
+    const nowTouch = isTouchDevice();
+    if (lastTouchMode !== null && lastTouchMode !== nowTouch) {
+      cleanupOppositeModeArtifacts(nowTouch);
+    }
+    lastTouchMode = nowTouch;
+  }
+
+  /* 切換模式時清掉殘留物，避免手機彈窗留在桌面、或桌面 padding 留在手機 */
+  function cleanupOppositeModeArtifacts(nowTouch) {
+    // 手機版專屬的彈窗/浮層在桌面上要收掉
+    if (!nowTouch) {
+      const fortunePopup = document.getElementById('mobile-fortune-popup');
+      if (fortunePopup) fortunePopup.remove();
+      // removeGlobalPopupOverlay 定義在後面的 script 區塊，
+      // 用 typeof 檢查避免在未載入時呼叫造成錯誤。
+      if (typeof removeGlobalPopupOverlay === 'function') removeGlobalPopupOverlay();
+    }
+    // 桌面版面板在手機上要確實隱藏，並清掉殘留的 inline 定位
+    if (nowTouch) {
+      sideFortune.style.display = 'none';
+      sideToc.style.display = 'none';
+      sideFortune.style.removeProperty('left');
+      sideFortune.style.removeProperty('right');
+      sideFortune.style.removeProperty('width');
+      sideToc.style.removeProperty('left');
+      sideToc.style.removeProperty('right');
+      sideToc.style.removeProperty('width');
+    }
+  }
+
+  syncAllLayout();
+  window.addEventListener('resize', syncAllLayout);
+  if (window.ResizeObserver) {
+    let layoutRaf = null;
+    const layoutRO = new ResizeObserver(() => {
+      if (layoutRaf) cancelAnimationFrame(layoutRaf);
+      layoutRaf = requestAnimationFrame(syncAllLayout);
+    });
+    layoutRO.observe(document.body);
+  }
+
+  // ⚠️ 裝置能力（hover / pointer）改變時不會觸發 resize，
+  //    例如 DevTools 切換「行動裝置模式」或藍牙滑鼠連接／斷開。
+  //    監聽媒體查詢變化並立即重新排版。
+  ['(hover: none)', '(pointer: coarse)'].forEach(q => {
+    const mql = window.matchMedia(q);
+    if (mql.addEventListener) {
+      mql.addEventListener('change', syncAllLayout);
+    } else if (mql.addListener) {
+      mql.addListener(syncAllLayout);
+    }
+  });
+
+  function scrollToTarget(el, smooth) {
+    const containerTop = scrollRoot.getBoundingClientRect ? scrollRoot.getBoundingClientRect().top : 0;
+    const top = el.getBoundingClientRect().top - containerTop + scrollRoot.scrollTop - 16;
+    if (scrollRoot === document.scrollingElement || scrollRoot === document.documentElement) {
+      window.scrollTo({ top, behavior: smooth ? 'smooth' : 'auto' });
+    } else {
+      scrollRoot.scrollTo({ top, behavior: smooth ? 'smooth' : 'auto' });
+    }
+  }
+
+  // ⬆️ 回到頂端按鈕（電腦版）
+  const backToTopBtn = document.getElementById('back-to-top-btn');
+  if (backToTopBtn) {
+    const SHOW_THRESHOLD = 300; // 捲動超過此距離才顯示
+
+    function updateBackToTop() {
+      const y = scrollRoot.scrollTop;
+      const shouldShow = y > SHOW_THRESHOLD;
+      backToTopBtn.classList.toggle('opacity-0', !shouldShow);
+      backToTopBtn.classList.toggle('translate-y-3', !shouldShow);
+      backToTopBtn.classList.toggle('pointer-events-none', !shouldShow);
+    }
+
+    backToTopBtn.addEventListener('click', function() {
+      scrollToTarget(scrollRoot.firstElementChild || document.body, true);
+      if (scrollRoot.scrollTo) {
+        scrollRoot.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    });
+
+    scrollRoot.addEventListener('scroll', updateBackToTop, { passive: true });
+    window.addEventListener('resize', updateBackToTop);
+    updateBackToTop();
+  }
+
+  const tocLinks = document.querySelectorAll('.toc-link');
+  tocLinks.forEach(link => {
+    link.addEventListener('click', function() {
+      const target = document.getElementById(this.dataset.target);
+      if (!target) return;
+      scrollToTarget(target, true);
+    });
+  });
+
+  // 捲動時高亮目前所在區塊
+  const tocTargets = Array.from(document.querySelectorAll('.toc-link')).map(l => ({
+    link: l,
+    el: document.getElementById(l.dataset.target)
+  })).filter(t => t.el);
+
+  function updateTocHighlight() {
+    const scrollY = scrollRoot.scrollTop + (scrollRoot.clientHeight || window.innerHeight) * 0.3;
+    let activeId = null;
+    tocTargets.forEach(t => {
+      if (t.el.offsetTop <= scrollY) activeId = t.el.id;
+    });
+    tocTargets.forEach(t => {
+      const isActive = t.el.id === activeId;
+      // 桌機版（雜誌式欄目）：用 is-active + CSS 處理（玫瑰金文字 + 左側豎線）
+      if (t.link.closest('#desktop-toc-nav')) {
+        t.link.classList.toggle('is-active', isActive);
+        return;
+      }
+      // 手機版（膠囊按鈕）：沿用原本的 ring / 底色高亮
+      t.link.classList.toggle('bg-white/20', isActive);
+      t.link.classList.toggle('text-white', isActive);
+      t.link.classList.toggle('text-white/80', !isActive);
+      t.link.classList.toggle('ring-white/60', isActive);
+      t.link.classList.toggle('ring-white/15', !isActive);
+      t.link.classList.toggle('shadow-[0_0_12px_rgba(255,255,255,0.35)]', isActive);
+    });
+  }
+
+  if (tocTargets.length > 0) {
+    scrollRoot.addEventListener('scroll', updateTocHighlight, { passive: true });
+    updateTocHighlight();
+  }
+
 
 let isDrawing = false;
+let fortuneRevealTimer = null;   // 籤詩逐字顯示的計時器（關閉時要中止）
 
 const fortunes = [
   `🌟 大吉
@@ -1374,13 +3998,132 @@ const fortunes = [
   `💀 大凶
 注意言語與行動，小心捲入不必要的麻煩。
 今天什麼都不要做，安靜就是保命。
-—— 推薦：直接關機，睡到明天，睡前別忘記買周邊`
+—— 推薦：直接關機，睡到明天，睡前別忘記買周邊`,
+
+  `🎰 大吉
+今天手氣旺得不像話，想抽的卡彷彿都在排隊。
+但記得見好就收，別一頭熱全部梭哈。
+—— 推薦：今天適合賭一把大的，但要留錢吃飯！🎴`,
+
+  `🍜 拉麵吉
+有一碗剛好的拉麵正在前面等你。
+湯頭香、麵條彈、配菜到位，堪稱完美。
+—— 推薦：今天一定要去吃拉麵！🍥`,
+
+  `🌙 吉
+夜深了，該睡就睡。
+今晚不做任何決定，把明天留給清醒的你。
+—— 推薦：熬夜不會讓周邊變多，乖乖睡比較實在 🌙`,
+
+  `🎁 中吉
+身邊的小確幸會慢慢累積。
+也許只是路過的店剛好進了你想很久的那一款。
+—— 推薦：今天可以去逛周邊店，不一定要買，先看過癮也行 😌`,
+
+  `🃏 小吉
+沒有大驚小怪，只有一張還算能用的卡。
+雖不完美，但也足夠陪你打幾場日常。
+—— 推薦：抽卡不求一次出，碎片也能湊出圖鑑 🃏`,
+
+  `🌫️ 末吉
+腦袋有點當機，事情堆著不想處理。
+先別急著回覆任何訊息，喘口氣再說。
+—— 推薦：今天適合當個透明人，縮在家裡耍廢 🌫️`,
+
+  `⏳ 中吉
+事情會慢慢推進，時間站在你這邊。
+不用趕，一步一步來就會走到。
+—— 推薦：今天適合把待辦清單慢慢划掉一項 ⏳`,
+
+  `🧧 凶
+錢包今天特別敏感，滑開任何購物車都會心痛。
+想買的先放進購物車冷卻一個禮拜再說。
+—— 推薦：今天禁止下單，忍住就是省 🧧`,
+
+  `🛒 吉
+今天線上通路的手感意外地好。
+想看的款式剛好有貨，價格也沒被炒太高。
+—— 推薦：今天適合逛周邊網站，看到喜歡的就先收藏 🛒`,
+
+  `🎮 吉
+手感和今天一樣，時好時壞，但至少不卡。
+輸贏隨緣，開心就好。
+—— 推薦：賭就對了，賭才知道有沒有10連出金 🎮`,
+
+  `🫐 吉
+今天的好運藏在細節裡。
+一個小確幸、免費的一杯飲料，就能讓人開心一整天。
+—— 推薦：遇到好事或買到周邊的話不妨與大家分享！`
 ];
 
-const rareFortune = `🌈 特別吉
+const rareFortunes = [
+  `🌈 特別吉
 今日氣場超強，命運之神正在幫你加持！
 所有願望都有機會實現（包括買到限量周邊）。
-—— 推薦：今天的你適合大膽嘗試新事物，買周邊也要買最好的！`;
+—— 推薦：今天的你適合大膽嘗試新事物，買周邊也要買最好的！`,
+
+  `🍀 大吉
+隱藏籤！菠蘿法師親手開出來的好運籤！
+今天你就是運氣本人，走哪裡哪裡開花。
+—— 推薦：看到這籤的人通通有福，記得把好運分給朋友一點 🍀`
+];
+
+/* 🍍 超稀有：菠蘿吉（機率比特別吉更低，全站最低） */
+const superRareFortune = `🍍 菠蘿吉
+恭喜你成為天選之人，能抽到這個超稀有的籤代表你非非非非常幸運
+—— 推薦：好問題，我也不知道該推薦什麼 By菠蘿法師`;
+
+/* ============================================================
+   🎲 抽籤機率設定
+   ⚠️ 三段式稀有度，機率必須互相獨立、以累計方式判定：
+      菠蘿吉 (0.4%)  <  特別吉／大吉 (5%)  <  一般籤 (94.6%)
+      若先抽特別吉再抽菠蘿吉，菠蘿吉的實際機率會被特別吉吃掉。
+   ============================================================ */
+const RATE_SUPER_RARE = 0.004;   // 0.4%：🍍 菠蘿吉（超稀有）
+const RATE_RARE = 0.05;          // 5%  ：🌈 特別吉 / 🍀 大吉
+
+/**
+ * 抽籤：回傳 { text: 籤詩內容, tier: 'super-rare' | 'rare' | 'normal' }
+ * tier 決定外觀樣式（菠蘿吉走金黃光效、特別吉走彩虹光效）
+ */
+function rollFortune() {
+  const r = Math.random();
+  // ⚠️ 必須由高稀有度往低判定，避免低機率的籤被前面的分支吃掉
+  if (r < RATE_SUPER_RARE) {
+    return { text: superRareFortune, tier: 'super-rare' };
+  }
+  if (r < RATE_SUPER_RARE + RATE_RARE) {
+    return { text: rareFortunes[Math.floor(Math.random() * rareFortunes.length)], tier: 'rare' };
+  }
+  return { text: fortunes[Math.floor(Math.random() * fortunes.length)], tier: 'normal' };
+}
+
+/**
+ * ❌ 關閉桌面版已抽出的籤頁（右上角叉叉）
+ * ⚠️ 若正在逐字顯示中，必須先中止計時器並解除 isDrawing 鎖，
+ *    否則動畫會繼續跑，且下次按抽籤會被鎖住沒反應。
+ */
+function closeDesktopFortune() {
+  if (fortuneRevealTimer) {
+    clearInterval(fortuneRevealTimer);
+    fortuneRevealTimer = null;
+  }
+  isDrawing = false;
+
+  const box = document.getElementById('fortune-box');
+  const textEl = document.getElementById('fortune-text');
+  if (box) box.classList.add('hidden');
+  if (textEl) {
+    textEl.textContent = '';
+    textEl.classList.remove('text-glow-rainbow');
+    textEl.classList.remove('text-glow-pineapple');
+    textEl.classList.remove('blink-red');
+  }
+  // 同時收起命運數字區（兩者共用視窗，互斥）
+  hideNumberDrawBox();
+  // 收掉可能殘留的全域遮罩（手機寬度時才會建立）
+  if (typeof removeGlobalPopupOverlay === 'function') removeGlobalPopupOverlay();
+}
 
 function showDesktopOverlay() {
   if (window.innerWidth < 768) {
@@ -1395,23 +4138,149 @@ function showDesktopOverlay() {
 function hideDesktopOverlay() {
   removeGlobalPopupOverlay();
 }
+
+/* ============================================================
+   🎲 命運數字（僅電腦版）
+   ⚠️ 與「今日籤詩」共用同一個視窗容器，但互斥顯示：
+      - 抽籤詩 → 只顯示 #fortune-box
+      - 抽數字 → 只顯示 #number-draw-box
+   ============================================================ */
+
+/** 隱藏命運數字區（內含設定頁與結果頁） */
+function hideNumberDrawBox() {
+  const box = document.getElementById('number-draw-box');
+  if (box) box.classList.add('hidden');
+  const setup = document.getElementById('number-draw-setup');
+  const result = document.getElementById('number-draw-result');
+  if (setup) setup.classList.add('hidden');
+  if (result) result.classList.add('hidden');
+}
+
+/** 開啟「命運數字」：顯示設定頁（填範圍、抽幾個） */
+function openNumberDraw() {
+  showDesktopOverlay();
+
+  // ⚠️ 若籤詩還在逐字顯示中，先中止動畫並解除 isDrawing 鎖，
+  //    否則這裡會直接被鎖擋住，按了完全沒反應。
+  if (fortuneRevealTimer) {
+    clearInterval(fortuneRevealTimer);
+    fortuneRevealTimer = null;
+  }
+  isDrawing = false;
+
+  // ⚠️ 互斥：籤詩區要收起，設定頁顯示、結果頁隱藏
+  const fortuneBox = document.getElementById('fortune-box');
+  if (fortuneBox) fortuneBox.classList.add('hidden');
+  const fortuneText = document.getElementById('fortune-text');
+  if (fortuneText) {
+    fortuneText.textContent = '';
+    fortuneText.classList.remove('text-glow-rainbow');
+    fortuneText.classList.remove('text-glow-pineapple');
+    fortuneText.classList.remove('blink-red');
+  }
+
+  const setup = document.getElementById('number-draw-setup');
+  const result = document.getElementById('number-draw-result');
+  const err = document.getElementById('number-draw-error');
+  if (setup) setup.classList.remove('hidden');
+  if (result) result.classList.add('hidden');
+  if (err) { err.classList.add('hidden'); err.textContent = ''; }
+
+  const box = document.getElementById('number-draw-box');
+  if (box) box.classList.remove('hidden');
+}
+
+/** 重新回到設定頁（結果頁的「重新設定」按鈕） */
+function reopenNumberDrawSetup() {
+  const setup = document.getElementById('number-draw-setup');
+  const result = document.getElementById('number-draw-result');
+  const err = document.getElementById('number-draw-error');
+  if (setup) setup.classList.remove('hidden');
+  if (result) result.classList.add('hidden');
+  if (err) { err.classList.add('hidden'); err.textContent = ''; }
+}
+
+/** 確認抽取：依輸入範圍與數量抽出數字 */
+function confirmNumberDraw() {
+  const minEl = document.getElementById('nd-min');
+  const maxEl = document.getElementById('nd-max');
+  const countEl = document.getElementById('nd-count');
+  const errEl = document.getElementById('number-draw-error');
+
+  const showError = function (msg) {
+    if (!errEl) return;
+    errEl.textContent = msg;
+    errEl.classList.remove('hidden');
+  };
+
+  const min = parseInt(minEl && minEl.value, 10);
+  const max = parseInt(maxEl && maxEl.value, 10);
+  const count = parseInt(countEl && countEl.value, 10);
+
+  // ── 輸入驗證 ──
+  if (isNaN(min) || isNaN(max)) { showError('請填寫有效的數字範圍！'); return; }
+  if (isNaN(count) || count < 1) { showError('「抽幾個」請填寫大於 0 的整數！'); return; }
+  if (max < min) { showError('範圍迄必須大於或等於範圍起哦！'); return; }
+
+  const total = max - min + 1;
+  if (count > total) {
+    showError('範圍內只有 ' + total + ' 個數字，抽不了 ' + count + ' 個哦！');
+    return;
+  }
+
+  // ── 抽出不重複的數字（Fisher–Yates 部分洗牌）──
+  const pool = [];
+  for (let i = min; i <= max; i++) pool.push(i);
+  const picked = [];
+  for (let i = 0; i < count; i++) {
+    const idx = Math.floor(Math.random() * pool.length);
+    picked.push(pool.splice(idx, 1)[0]);
+  }
+
+  // ── 顯示結果 ──
+  const valuesEl = document.getElementById('number-draw-values');
+  const infoEl = document.getElementById('number-draw-info');
+  if (infoEl) {
+    infoEl.textContent = '範圍 ' + min + ' ~ ' + max + '　抽出 ' + count + ' 個';
+  }
+  if (valuesEl) {
+    valuesEl.innerHTML = '';
+    picked.forEach(function (v) {
+      const span = document.createElement('span');
+      span.className = 'px-2 py-0.5 rounded-md bg-yellow-300/15 ring-1 ring-yellow-300/30';
+      span.textContent = v;
+      valuesEl.appendChild(span);
+    });
+  }
+
+  const setup = document.getElementById('number-draw-setup');
+  const result = document.getElementById('number-draw-result');
+  if (setup) setup.classList.add('hidden');
+  if (result) result.classList.remove('hidden');
+  if (errEl) { errEl.classList.add('hidden'); errEl.textContent = ''; }
+}
 function drawFortuneDesktop() {
   if (isDrawing) return;
   isDrawing = true;
   showDesktopOverlay();
   const box = document.getElementById("fortune-box");
   const textEl = document.getElementById("fortune-text");
-  const isRare = Math.random() < 0.05;
-  const fortune = isRare ? rareFortune : fortunes[Math.floor(Math.random() * fortunes.length)];
+  const roll = rollFortune();
+  const fortune = roll.text;
+  // ⚠️ 籤詩與命運數字共用視窗，必須互斥顯示
+  hideNumberDrawBox();
   box.classList.remove("hidden");
   textEl.textContent = "";
   textEl.classList.remove("text-glow-rainbow");
+  textEl.classList.remove("text-glow-pineapple");
   textEl.classList.remove("blink-red");
   if (fortune.startsWith("💀 大凶")) {
     void textEl.offsetWidth;
     textEl.classList.add("blink-red");
   }
-  if (isRare) {
+  if (roll.tier === 'super-rare') {
+    textEl.classList.add("text-glow-pineapple");
+  } else if (roll.tier === 'rare') {
     textEl.classList.add("text-glow-rainbow");
   }
   const chars = Array.from(fortune);
@@ -1421,12 +4290,14 @@ function drawFortuneDesktop() {
     i++;
     if (i >= chars.length) {
       clearInterval(interval);
+      fortuneRevealTimer = null;
       isDrawing = false;
     }
   }, 75);
+  fortuneRevealTimer = interval;
 }
 
-// Texas 2026 圖片輪播
+// Texas 2026 圖片輪播（含縮圖列）
 window.addEventListener('DOMContentLoaded', function() {
   const imgList = [
     'Texas_2026_01.jpeg',
@@ -1443,27 +4314,40 @@ window.addEventListener('DOMContentLoaded', function() {
   const imgEl = document.getElementById('texas-gallery-img');
   const prevBtn = document.getElementById('texas-gallery-prev');
   const nextBtn = document.getElementById('texas-gallery-next');
-  const indicators = document.getElementById('texas-gallery-indicators');
-  if (!imgEl || !prevBtn || !nextBtn) return;
+  const thumbs = document.getElementById('texas-gallery-indicators');
+  if (!imgEl || !prevBtn || !nextBtn || !thumbs) return;
+
+  // 先建立縮圖列
+  const thumbEls = imgList.map((src, i) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'gallery-thumb';
+    btn.setAttribute('aria-label', `第 ${i + 1} 張`);
+    const t = document.createElement('img');
+    t.src = src;
+    t.alt = '';
+    t.loading = 'lazy';
+    btn.appendChild(t);
+    btn.addEventListener('click', () => { current = i; update(); });
+    thumbs.appendChild(btn);
+    return btn;
+  });
+
   function update() {
-    imgEl.src = imgList[current];
-    indicators.innerHTML = '';
-    imgList.forEach((_, i) => {
-      const dot = document.createElement('span');
-      dot.className = 'inline-block w-2 h-2 rounded-full ' + (i === current ? 'bg-blue-400' : 'bg-white/30');
-      dot.style.cursor = 'pointer';
-      dot.onclick = () => { current = i; update(); };
-      indicators.appendChild(dot);
-    });
+    const src = imgList[current];
+    // 先載入再淡入，避免換圖時閃白
+    imgEl.style.opacity = '0';
+    const pre = new Image();
+    const show = () => { imgEl.src = src; imgEl.style.opacity = '1'; };
+    pre.onload = show;
+    pre.onerror = show;
+    pre.src = src;
+    thumbEls.forEach((el, i) => el.classList.toggle('is-active', i === current));
   }
-  prevBtn.onclick = function() {
-    current = (current - 1 + imgList.length) % imgList.length;
-    update();
-  };
-  nextBtn.onclick = function() {
-    current = (current + 1) % imgList.length;
-    update();
-  };
+
+  prevBtn.onclick = () => { current = (current - 1 + imgList.length) % imgList.length; update(); };
+  nextBtn.onclick = () => { current = (current + 1) % imgList.length; update(); };
+
   update();
 });
 
@@ -1537,12 +4421,6 @@ document.addEventListener('DOMContentLoaded', function() {
       calendar.classList.remove('bg-white/5','bg-white/10','bg-white/20','bg-white/40','bg-white/60','bg-white/80','bg-[#0b0c29]','bg-[#0b0c29]/10','bg-[#0b0c29]/80','backdrop-blur-md','backdrop-blur-lg');
       calendar.classList.add('bg-[#0b0c29]/90');
     }
-    // 手機行事曆
-    var mobileCalendar = document.getElementById('mobile-calendar-container');
-    if (mobileCalendar) {
-      mobileCalendar.classList.remove('bg-white/5','bg-white/10','bg-white/20','bg-white/40','bg-white/60','bg-white/80','bg-[#0b0c29]','bg-[#0b0c29]/10','bg-[#0b0c29]/80','backdrop-blur-md','backdrop-blur-lg');
-      mobileCalendar.classList.add('bg-[#0b0c29]/90');
-    }
   }
 });
 </script>
@@ -1578,17 +4456,18 @@ function drawFortuneDesktop() {
     const textEl = document.getElementById("fortune-text");
     
     // Generate fortune
-    const isRare = Math.random() < 0.05;
-    const fortune = isRare
-      ? rareFortune
-      : fortunes[Math.floor(Math.random() * fortunes.length)];
+    const roll = rollFortune();
+    const fortune = roll.text;
 
     // Show desktop container
+    // ⚠️ 籤詩與命運數字共用視窗，必須互斥顯示
+    hideNumberDrawBox();
     box.classList.remove("hidden");
     
     // Reset text element
     textEl.textContent = "";
     textEl.classList.remove("text-glow-rainbow");
+    textEl.classList.remove("text-glow-pineapple");
     textEl.classList.remove("blink-red");
     
     // Apply special styling for special fortunes
@@ -1597,7 +4476,9 @@ function drawFortuneDesktop() {
       textEl.classList.add("blink-red");
     }
 
-    if (isRare) {
+    if (roll.tier === 'super-rare') {
+      textEl.classList.add("text-glow-pineapple");
+    } else if (roll.tier === 'rare') {
       textEl.classList.add("text-glow-rainbow");
     }
 
@@ -1609,51 +4490,12 @@ function drawFortuneDesktop() {
       i++;
       if (i >= chars.length) {
         clearInterval(interval);
+        fortuneRevealTimer = null;
         isDrawing = false;
       }
     }, 75);
+    fortuneRevealTimer = interval;
   }
-
-// Texas 2026 圖片輪播
-window.addEventListener('DOMContentLoaded', function() {
-  const imgList = [
-    'Texas_2026_01.jpeg',
-    'Texas_2026_02.jpeg',
-    'Texas_2026_03.jpeg',
-    'Texas_2026_04.jpeg',
-    'Texas_2026_05.jpeg',
-    'Texas_2026_06.jpeg',
-    'Texas_2026_07.jpeg',
-    'Texas_2026_08.jpeg',
-    'Texas_2026_09.jpeg'
-  ];
-  let current = 0;
-  const imgEl = document.getElementById('texas-gallery-img');
-  const prevBtn = document.getElementById('texas-gallery-prev');
-  const nextBtn = document.getElementById('texas-gallery-next');
-  const indicators = document.getElementById('texas-gallery-indicators');
-  if (!imgEl || !prevBtn || !nextBtn) return;
-  function update() {
-    imgEl.src = imgList[current];
-    indicators.innerHTML = '';
-    imgList.forEach((_, i) => {
-      const dot = document.createElement('span');
-      dot.className = 'inline-block w-2 h-2 rounded-full ' + (i === current ? 'bg-blue-400' : 'bg-white/30');
-      dot.style.cursor = 'pointer';
-      dot.onclick = () => { current = i; update(); };
-      indicators.appendChild(dot);
-    });
-  }
-  prevBtn.onclick = function() {
-    current = (current - 1 + imgList.length) % imgList.length;
-    update();
-  };
-  nextBtn.onclick = function() {
-    current = (current + 1) % imgList.length;
-    update();
-  };
-  update();
-});
 
 // 左下角人物動態插入，永遠最上層且不會跟著內容滾動，含彩蛋互動
 window.addEventListener('DOMContentLoaded', function() {
@@ -1716,17 +4558,6 @@ function closeMobileFortuneBox() {
   currentMobilePopupId = null;
   document.removeEventListener('click', onDocumentClick, true);
 }
-
-// Update closeMobileCalendarBox
-window.closeMobileCalendarBox = function() {
-  const mobileCalendarContainer = document.getElementById('mobile-calendar-container');
-  if (mobileCalendarContainer) mobileCalendarContainer.classList.add('hidden');
-  removeGlobalPopupOverlay();
-  window.removeEventListener('touchmove', closeMobileCalendarBox);
-  window.removeEventListener('scroll', closeMobileCalendarBox);
-  currentMobilePopupId = null;
-  document.removeEventListener('click', onDocumentClick, true);
-};
 
 // Update desktop popup close logic (if any)
 function hideDesktopOverlay() {
