@@ -1535,6 +1535,30 @@ a.social-card:hover .social-arrow {
   justify-content: flex-start;
 }
 
+/* 📱 手機版「接觸過」：固定兩欄、文字置中且完整顯示（不再被省略號截斷） */
+@media (max-width: 640px) {
+  .tier-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+  .tier-grid li {
+    display: flex;
+  }
+  .tier-grid .tier-tag {
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    overflow-wrap: anywhere;
+    min-height: 2.6rem;
+    padding: 0.45rem 0.4rem;
+    font-size: 0.74rem;
+    line-height: 1.35;
+  }
+}
+
 /* ── 底部註解 ── */
 .tier-note {
   margin-top: 1rem;
