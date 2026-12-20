@@ -2090,7 +2090,9 @@ body.is-touch-device .falling-stars {
     // 建立彈窗
     const popup = document.createElement('div');
     popup.id = 'mobile-fortune-popup';
-    popup.className = 'fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-[9999] w-80 bg-[#0b0c29]/90 backdrop-blur-md rounded-2xl border border-white/20 shadow-xl p-4 text-white text-center';
+    popup.className = 'fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-[9999] w-80 bg-[#0b0c29]/[0.62] backdrop-blur-xl rounded-2xl border border-white/20 shadow-xl p-4 text-white text-center';
+    // 星空透出來時，文字加一點陰影避免和背景黏在一起
+    popup.style.textShadow = '0 1px 3px rgba(0, 0, 0, 0.85), 0 0 8px rgba(0, 0, 0, 0.6)';
 
     popup.innerHTML = `
       <h2 class="text-lg font-bold text-red-500 text-center mb-2 main-title">麵包的百寶屋</h2>
